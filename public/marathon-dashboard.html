@@ -1,0 +1,2682 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>马拉松数据统计仪表盘 | Marathon Statistics Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg-primary: #ffffff;
+  --bg-secondary: #f8f9fc;
+  --bg-tertiary: #f0f2f7;
+  --bg-card: #ffffff;
+  --text-primary: #1a1a2e;
+  --text-secondary: #4a4a6a;
+  --text-muted: #8888a8;
+  --accent-blue: #2563eb;
+  --accent-blue-light: #dbeafe;
+  --accent-blue-dark: #1d4ed8;
+  --gold: #d4a017;
+  --gold-light: #fef3c7;
+  --gold-dark: #b8860b;
+  --border-color: #e5e7eb;
+  --border-light: #f0f0f5;
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.06);
+  --shadow-md: 0 4px 12px rgba(0,0,0,0.08);
+  --shadow-lg: 0 8px 30px rgba(0,0,0,0.1);
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --sidebar-width: 240px;
+  --header-height: 60px;
+  --font-cn: 'Noto Sans SC', sans-serif;
+  --font-en: 'DM Sans', sans-serif;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html {
+  scroll-behavior: smooth;
+  font-size: 15px;
+}
+
+body {
+  font-family: var(--font-cn);
+  color: var(--text-primary);
+  background: var(--bg-secondary);
+  line-height: 1.6;
+  overflow-x: hidden;
+}
+
+/* ===== SIDEBAR ===== */
+.sidebar {
+  position: fixed;
+  left: 0; top: 0;
+  width: var(--sidebar-width);
+  height: 100vh;
+  background: var(--bg-primary);
+  border-right: 1px solid var(--border-color);
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.3s ease;
+}
+
+.sidebar-header {
+  padding: 20px 20px 16px;
+  border-bottom: 1px solid var(--border-light);
+}
+
+.sidebar-logo {
+  font-family: var(--font-en);
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  letter-spacing: -0.5px;
+}
+
+.sidebar-logo span {
+  color: var(--accent-blue);
+}
+
+.sidebar-subtitle {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  margin-top: 2px;
+  letter-spacing: 0.5px;
+}
+
+.sidebar-nav {
+  flex: 1;
+  padding: 12px 10px;
+  overflow-y: auto;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  color: var(--text-secondary);
+  font-size: 0.88rem;
+  font-weight: 500;
+  transition: all 0.2s;
+  margin-bottom: 2px;
+  text-decoration: none;
+  user-select: none;
+}
+
+.nav-item:hover {
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+}
+
+.nav-item.active {
+  background: var(--accent-blue-light);
+  color: var(--accent-blue);
+  font-weight: 600;
+}
+
+.nav-icon {
+  font-size: 1.15rem;
+  width: 22px;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.sidebar-footer {
+  padding: 14px 20px;
+  border-top: 1px solid var(--border-light);
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+
+/* ===== MAIN CONTENT ===== */
+.main-content {
+  margin-left: var(--sidebar-width);
+  min-height: 100vh;
+}
+
+.section {
+  display: none;
+  padding: 30px 36px 60px;
+  animation: fadeInUp 0.5s ease;
+  max-width: 1400px;
+}
+
+.section.active {
+  display: block;
+}
+
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slideInLeft {
+  from { opacity: 0; transform: translateX(-20px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes scaleIn {
+  from { opacity: 0; transform: scale(0.95); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+/* ===== SECTION HEADER ===== */
+.section-header {
+  margin-bottom: 28px;
+}
+
+.section-title {
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.section-title .icon {
+  font-size: 1.4rem;
+}
+
+.section-desc {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  margin-top: 4px;
+}
+
+/* ===== CARDS ===== */
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 22px;
+  box-shadow: var(--shadow-sm);
+  transition: box-shadow 0.2s;
+}
+
+.card:hover {
+  box-shadow: var(--shadow-md);
+}
+
+.card-title {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 14px;
+}
+
+/* ===== HERO RECORDS ===== */
+.hero-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 18px;
+  margin-bottom: 28px;
+}
+
+.hero-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+  position: relative;
+  overflow: hidden;
+  animation: scaleIn 0.6s ease backwards;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.hero-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-lg);
+}
+
+.hero-card.gold-card {
+  border-top: 3px solid var(--gold);
+}
+
+.hero-card.blue-card {
+  border-top: 3px solid var(--accent-blue);
+}
+
+.hero-card .badge {
+  display: inline-block;
+  font-size: 0.68rem;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 20px;
+  margin-bottom: 10px;
+}
+
+.badge-gold {
+  background: var(--gold-light);
+  color: var(--gold-dark);
+}
+
+.badge-blue {
+  background: var(--accent-blue-light);
+  color: var(--accent-blue-dark);
+}
+
+.hero-time {
+  font-family: var(--font-en);
+  font-size: 2.2rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  letter-spacing: -1px;
+  line-height: 1.1;
+}
+
+.hero-athlete {
+  font-size: 1rem;
+  font-weight: 600;
+  margin-top: 8px;
+  color: var(--text-primary);
+}
+
+.hero-detail {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+
+.hero-flag {
+  font-size: 1.3rem;
+  margin-right: 4px;
+}
+
+/* ===== TABS ===== */
+.tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 20px;
+  border-bottom: 2px solid var(--border-light);
+  padding-bottom: 0;
+  flex-wrap: wrap;
+}
+
+.tab-btn {
+  padding: 8px 18px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  background: none;
+  border: none;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -2px;
+  transition: all 0.2s;
+  font-family: var(--font-cn);
+}
+
+.tab-btn:hover {
+  color: var(--text-primary);
+}
+
+.tab-btn.active {
+  color: var(--accent-blue);
+  border-bottom-color: var(--accent-blue);
+  font-weight: 600;
+}
+
+.tab-content {
+  display: none;
+  animation: fadeIn 0.3s ease;
+}
+
+.tab-content.active {
+  display: block;
+}
+
+/* ===== TABLES ===== */
+.table-container {
+  overflow-x: auto;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.data-table thead {
+  background: var(--bg-tertiary);
+}
+
+.data-table th {
+  padding: 10px 14px;
+  text-align: left;
+  font-weight: 600;
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.data-table th:hover {
+  color: var(--accent-blue);
+}
+
+.data-table th .sort-icon {
+  margin-left: 4px;
+  font-size: 0.7rem;
+  opacity: 0.4;
+}
+
+.data-table th.sorted .sort-icon {
+  opacity: 1;
+  color: var(--accent-blue);
+}
+
+.data-table td {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border-light);
+  color: var(--text-primary);
+}
+
+.data-table tbody tr:hover {
+  background: var(--bg-secondary);
+}
+
+.data-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.rank-1 { color: var(--gold); font-weight: 700; }
+.rank-2 { color: #94a3b8; font-weight: 600; }
+.rank-3 { color: #b87333; font-weight: 600; }
+
+.time-cell {
+  font-family: var(--font-en);
+  font-weight: 600;
+  letter-spacing: -0.3px;
+}
+
+.flag-cell {
+  font-size: 1.1rem;
+}
+
+/* ===== SEARCH BAR ===== */
+.search-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  margin-bottom: 16px;
+  max-width: 320px;
+  transition: border-color 0.2s;
+}
+
+.search-bar:focus-within {
+  border-color: var(--accent-blue);
+}
+
+.search-bar input {
+  border: none;
+  outline: none;
+  font-size: 0.85rem;
+  font-family: var(--font-cn);
+  flex: 1;
+  background: transparent;
+  color: var(--text-primary);
+}
+
+.search-icon {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+/* ===== PIE CHART (CSS) ===== */
+.pie-chart-container {
+  display: flex;
+  align-items: center;
+  gap: 30px;
+  flex-wrap: wrap;
+}
+
+.pie-chart {
+  width: 200px;
+  height: 200px;
+  border-radius: 50%;
+  position: relative;
+  flex-shrink: 0;
+}
+
+.pie-legend {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem;
+}
+
+.legend-color {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+.legend-label {
+  color: var(--text-secondary);
+}
+
+.legend-value {
+  font-family: var(--font-en);
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-left: auto;
+  min-width: 20px;
+  text-align: right;
+}
+
+/* ===== PERFORMANCE BARS ===== */
+.perf-bar-container {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.perf-bar-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.perf-bar-label {
+  min-width: 140px;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+  text-align: right;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.perf-bar-track {
+  flex: 1;
+  height: 24px;
+  background: var(--bg-tertiary);
+  border-radius: 4px;
+  overflow: hidden;
+  position: relative;
+}
+
+.perf-bar-fill {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 1s ease;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: 8px;
+  font-family: var(--font-en);
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: white;
+  min-width: 60px;
+}
+
+.perf-bar-fill.bar-blue { background: linear-gradient(90deg, var(--accent-blue), #3b82f6); }
+.perf-bar-fill.bar-gold { background: linear-gradient(90deg, var(--gold), #f59e0b); }
+.perf-bar-fill.bar-green { background: linear-gradient(90deg, #059669, #34d399); }
+
+/* ===== TIMELINE ===== */
+.timeline {
+  position: relative;
+  padding-left: 30px;
+}
+
+.timeline::before {
+  content: '';
+  position: absolute;
+  left: 8px;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--border-color);
+}
+
+.timeline-item {
+  position: relative;
+  margin-bottom: 20px;
+  padding-left: 20px;
+  animation: slideInLeft 0.5s ease backwards;
+}
+
+.timeline-item::before {
+  content: '';
+  position: absolute;
+  left: -26px;
+  top: 6px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent-blue);
+  border: 2px solid var(--bg-primary);
+}
+
+.timeline-item.highlight::before {
+  background: var(--gold);
+  box-shadow: 0 0 0 3px var(--gold-light);
+}
+
+.timeline-year {
+  font-family: var(--font-en);
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--accent-blue);
+}
+
+.timeline-text {
+  font-size: 0.85rem;
+  color: var(--text-primary);
+  margin-top: 2px;
+}
+
+.timeline-detail {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+/* ===== GRID LAYOUTS ===== */
+.grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 18px;
+}
+
+.grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
+}
+
+.grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 18px;
+}
+
+/* ===== STAT BOX ===== */
+.stat-box {
+  text-align: center;
+  padding: 18px;
+}
+
+.stat-value {
+  font-family: var(--font-en);
+  font-size: 1.8rem;
+  font-weight: 800;
+  color: var(--accent-blue);
+  line-height: 1.2;
+}
+
+.stat-value.gold { color: var(--gold); }
+
+.stat-label {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+
+/* ===== RACE SELECTOR ===== */
+.race-selector {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+
+.race-btn {
+  padding: 7px 16px;
+  font-size: 0.82rem;
+  font-weight: 500;
+  border: 1px solid var(--border-color);
+  border-radius: 20px;
+  background: var(--bg-primary);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.2s;
+  font-family: var(--font-cn);
+}
+
+.race-btn:hover {
+  border-color: var(--accent-blue);
+  color: var(--accent-blue);
+}
+
+.race-btn.active {
+  background: var(--accent-blue);
+  color: white;
+  border-color: var(--accent-blue);
+}
+
+/* ===== EXPANDABLE ===== */
+.expandable-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border-light);
+  user-select: none;
+}
+
+.expandable-header:hover {
+  color: var(--accent-blue);
+}
+
+.expandable-icon {
+  transition: transform 0.3s;
+  font-size: 0.8rem;
+}
+
+.expandable-header.open .expandable-icon {
+  transform: rotate(180deg);
+}
+
+.expandable-body {
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.4s ease;
+}
+
+.expandable-body.open {
+  max-height: 2000px;
+}
+
+/* ===== CHAMPIONSHIP TABLE ===== */
+.champ-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+  gap: 8px;
+}
+
+.champ-cell {
+  text-align: center;
+  padding: 8px 4px;
+  border-radius: var(--radius-sm);
+  font-size: 0.78rem;
+  font-weight: 500;
+}
+
+.champ-year {
+  font-family: var(--font-en);
+  font-weight: 700;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.champ-school {
+  margin-top: 2px;
+  color: var(--text-primary);
+}
+
+.champ-cell.highlight {
+  background: var(--gold-light);
+}
+
+.champ-cell.highlight .champ-school {
+  color: var(--gold-dark);
+  font-weight: 700;
+}
+
+/* ===== MOBILE TOGGLE ===== */
+.mobile-toggle {
+  display: none;
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 1001;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-primary);
+  border: 1px solid var(--border-color);
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.2rem;
+  box-shadow: var(--shadow-sm);
+}
+
+/* ===== FOOTER ===== */
+.footer {
+  margin-left: var(--sidebar-width);
+  padding: 24px 36px;
+  border-top: 1px solid var(--border-color);
+  background: var(--bg-primary);
+}
+
+.footer-content {
+  max-width: 1400px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.footer-text {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.footer-text a {
+  color: var(--accent-blue);
+  text-decoration: none;
+}
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 1024px) {
+  .grid-3 { grid-template-columns: repeat(2, 1fr); }
+  .grid-4 { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media (max-width: 768px) {
+  .mobile-toggle { display: flex; }
+  .sidebar { transform: translateX(-100%); }
+  .sidebar.open { transform: translateX(0); box-shadow: var(--shadow-lg); }
+  .main-content { margin-left: 0; }
+  .footer { margin-left: 0; }
+  .section { padding: 20px 16px 40px; }
+  .hero-grid { grid-template-columns: 1fr; }
+  .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+  .section-title { font-size: 1.3rem; }
+  .hero-time { font-size: 1.8rem; }
+  .pie-chart-container { flex-direction: column; align-items: flex-start; }
+}
+
+/* ===== MISC ===== */
+.mb-16 { margin-bottom: 16px; }
+.mb-24 { margin-bottom: 24px; }
+.mb-32 { margin-bottom: 32px; }
+.mt-16 { margin-top: 16px; }
+.mt-24 { margin-top: 24px; }
+.text-center { text-align: center; }
+.flex-between { display: flex; justify-content: space-between; align-items: center; }
+.gap-12 { gap: 12px; }
+.inline-flex { display: inline-flex; align-items: center; gap: 6px; }
+
+.divider {
+  height: 1px;
+  background: var(--border-color);
+  margin: 24px 0;
+}
+
+.subsection-title {
+  font-size: 1.05rem;
+  font-weight: 600;
+  margin-bottom: 14px;
+  color: var(--text-primary);
+}
+
+.no-data {
+  text-align: center;
+  padding: 40px;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #9ca3af; }
+
+/* Overlay for mobile */
+.sidebar-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.3);
+  z-index: 999;
+}
+.sidebar-overlay.active { display: block; }
+
+/* Animation delays */
+.hero-card:nth-child(1) { animation-delay: 0.05s; }
+.hero-card:nth-child(2) { animation-delay: 0.1s; }
+.hero-card:nth-child(3) { animation-delay: 0.15s; }
+.hero-card:nth-child(4) { animation-delay: 0.2s; }
+.hero-card:nth-child(5) { animation-delay: 0.25s; }
+.hero-card:nth-child(6) { animation-delay: 0.3s; }
+
+.timeline-item:nth-child(1) { animation-delay: 0.1s; }
+.timeline-item:nth-child(2) { animation-delay: 0.15s; }
+.timeline-item:nth-child(3) { animation-delay: 0.2s; }
+.timeline-item:nth-child(4) { animation-delay: 0.25s; }
+.timeline-item:nth-child(5) { animation-delay: 0.3s; }
+.timeline-item:nth-child(6) { animation-delay: 0.35s; }
+.timeline-item:nth-child(7) { animation-delay: 0.4s; }
+.timeline-item:nth-child(8) { animation-delay: 0.45s; }
+.timeline-item:nth-child(9) { animation-delay: 0.5s; }
+.timeline-item:nth-child(10) { animation-delay: 0.55s; }
+
+/* ===== NEWS SECTION ===== */
+.news-status-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 16px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  margin-bottom: 16px;
+  font-size: 0.85rem;
+}
+.news-status-left { display: flex; align-items: center; gap: 8px; }
+.news-status-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--text-muted);
+  display: inline-block;
+}
+.news-status-dot.connected { background: #22c55e; box-shadow: 0 0 6px rgba(34,197,94,0.4); }
+.news-status-dot.error { background: #ef4444; }
+.news-status-dot.connecting { background: #f59e0b; animation: pulse-dot 1.5s infinite; }
+@keyframes pulse-dot { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+.news-status-right { display: flex; align-items: center; gap: 12px; color: var(--text-muted); }
+.news-refresh-btn {
+  padding: 4px 12px;
+  font-size: 0.8rem;
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  color: var(--text-secondary);
+  transition: all 0.2s;
+}
+.news-refresh-btn:hover { background: var(--accent-blue-light); color: var(--accent-blue); }
+
+.news-filter-bar {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+.news-lang-btn {
+  padding: 6px 16px;
+  font-size: 0.82rem;
+  border: 1px solid var(--border-color);
+  border-radius: 20px;
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.2s;
+  font-family: var(--font-cn);
+}
+.news-lang-btn:hover { border-color: var(--accent-blue); color: var(--accent-blue); }
+.news-lang-btn.active {
+  background: var(--accent-blue);
+  color: #fff;
+  border-color: var(--accent-blue);
+}
+
+.news-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 16px;
+}
+
+.news-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 20px;
+  transition: all 0.25s ease;
+  animation: fadeInUp 0.4s ease;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.news-card:hover {
+  box-shadow: var(--shadow-md);
+  border-color: var(--accent-blue);
+  transform: translateY(-2px);
+}
+.news-card-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.news-card-source {
+  font-size: 0.7rem;
+  padding: 2px 8px;
+  border-radius: 10px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.news-card-source.zh { background: #fef2f2; color: #dc2626; }
+.news-card-source.en { background: #eff6ff; color: #2563eb; }
+.news-card-title {
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--text-primary);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.news-card-title a {
+  color: inherit;
+  text-decoration: none;
+}
+.news-card-title a:hover { color: var(--accent-blue); }
+.news-card-summary {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+  line-height: 1.6;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.news-card-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-light);
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+.news-card-new {
+  display: inline-block;
+  padding: 1px 6px;
+  font-size: 0.65rem;
+  background: #dcfce7;
+  color: #16a34a;
+  border-radius: 8px;
+  font-weight: 600;
+  animation: fadeInScale 0.3s ease;
+}
+@keyframes fadeInScale { from { opacity: 0; transform: scale(0.8); } to { opacity: 1; transform: scale(1); } }
+
+.news-loading {
+  text-align: center;
+  padding: 60px 20px;
+  color: var(--text-muted);
+}
+.news-spinner {
+  width: 36px; height: 36px;
+  border: 3px solid var(--border-color);
+  border-top-color: var(--accent-blue);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  margin: 0 auto 16px;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.news-empty, .news-error {
+  text-align: center;
+  padding: 60px 20px;
+  color: var(--text-muted);
+}
+.news-empty-icon { font-size: 2.5rem; margin-bottom: 12px; }
+.news-empty-hint { font-size: 0.82rem; margin-top: 4px; }
+.news-retry-btn {
+  margin-top: 16px;
+  padding: 8px 24px;
+  background: var(--accent-blue);
+  color: #fff;
+  border: none;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-size: 0.85rem;
+  font-family: var(--font-cn);
+  transition: background 0.2s;
+}
+.news-retry-btn:hover { background: var(--accent-blue-dark); }
+
+@media (max-width: 768px) {
+  .news-grid { grid-template-columns: 1fr; }
+  .news-status-bar { flex-direction: column; gap: 8px; align-items: flex-start; }
+}
+</style>
+</head>
+<body>
+
+<!-- Mobile Toggle -->
+<button class="mobile-toggle" onclick="toggleSidebar()" aria-label="Toggle menu">&#9776;</button>
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+<!-- Sidebar -->
+<nav class="sidebar" id="sidebar">
+  <div class="sidebar-header">
+    <div class="sidebar-logo"><span>MARATHON</span> STATS</div>
+    <div class="sidebar-subtitle">马拉松数据统计仪表盘</div>
+  </div>
+  <div class="sidebar-nav">
+    <a class="nav-item active" data-section="world-records" href="javascript:void(0)" onclick="switchSection('world-records');return false;">
+      <span class="nav-icon">&#127942;</span> 世界纪录
+    </a>
+    <a class="nav-item" data-section="world-rankings" href="javascript:void(0)" onclick="switchSection('world-rankings');return false;">
+      <span class="nav-icon">&#127941;</span> 世界排名
+    </a>
+    <a class="nav-item" data-section="six-majors" href="javascript:void(0)" onclick="switchSection('six-majors');return false;">
+      <span class="nav-icon">&#127947;</span> 六大满贯
+    </a>
+    <a class="nav-item" data-section="other-races" href="javascript:void(0)" onclick="switchSection('other-races');return false;">
+      <span class="nav-icon">&#127939;</span> 其他赛事
+    </a>
+    <a class="nav-item" data-section="asia" href="javascript:void(0)" onclick="switchSection('asia');return false;">
+      <span class="nav-icon">&#127462;&#127475;</span> 亚洲区
+    </a>
+    <a class="nav-item" data-section="china" href="javascript:void(0)" onclick="switchSection('china');return false;">
+      <span class="nav-icon">&#127464;&#127475;</span> 中国区
+    </a>
+    <a class="nav-item" data-section="hakone" href="javascript:void(0)" onclick="switchSection('hakone');return false;">
+      <span class="nav-icon">&#127947;&#127981;</span> 箱根驿传
+    </a>
+    <a class="nav-item" data-section="news" href="javascript:void(0)" onclick="switchSection('news');return false;">
+      <span class="nav-icon">&#128240;</span> 马拉松新闻
+    </a>
+  </div>
+  <div class="sidebar-footer">
+    数据更新：2026.04.29<br>
+    World Athletics / 各赛事官网
+  </div>
+</nav>
+
+<!-- Main Content -->
+<div class="main-content">
+
+<!-- ==================== SECTION 1: WORLD RECORDS ==================== -->
+<div class="section active" id="world-records">
+  <div class="section-header">
+    <div class="section-title"><span class="icon">&#127942;</span> 世界纪录 World Records</div>
+    <div class="section-desc">当前田径世界联合会认证的世界纪录</div>
+  </div>
+
+  <div class="hero-grid" id="wrCards"></div>
+
+  <div class="card mb-24">
+    <div class="card-title">马拉松世界纪录演变</div>
+    <div class="tabs" id="wrTimelineTabs">
+      <button class="tab-btn active" data-tab="wr-men" onclick="switchTab('wrTimelineTabs','wr-men')">男子</button>
+      <button class="tab-btn" data-tab="wr-women" onclick="switchTab('wrTimelineTabs','wr-women')">女子</button>
+    </div>
+    <div class="tab-content active" id="wr-men">
+      <div class="timeline" id="wrMenTimeline"></div>
+    </div>
+    <div class="tab-content" id="wr-women">
+      <div class="timeline" id="wrWomenTimeline"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== SECTION 2: WORLD RANKINGS ==================== -->
+<div class="section" id="world-rankings">
+  <div class="section-header">
+    <div class="section-title"><span class="icon">&#127941;</span> 世界排名 World Rankings</div>
+    <div class="section-desc">历史最佳成绩排名 Top 20</div>
+  </div>
+
+  <div class="tabs" id="rankTabs">
+    <button class="tab-btn active" data-tab="rank-marathon-m" onclick="switchTab('rankTabs','rank-marathon-m')">男子马拉松</button>
+    <button class="tab-btn" data-tab="rank-marathon-w" onclick="switchTab('rankTabs','rank-marathon-w')">女子马拉松</button>
+    <button class="tab-btn" data-tab="rank-half-m" onclick="switchTab('rankTabs','rank-half-m')">男子半马</button>
+    <button class="tab-btn" data-tab="rank-half-w" onclick="switchTab('rankTabs','rank-half-w')">女子半马</button>
+  </div>
+
+  <div class="tab-content active" id="rank-marathon-m">
+    <div class="search-bar">
+      <span class="search-icon">&#128269;</span>
+      <input type="text" placeholder="搜索运动员或国家..." oninput="filterTable('tableRankMM', this.value)">
+    </div>
+    <div class="table-container">
+      <table class="data-table" id="tableRankMM"></table>
+    </div>
+    <div class="card mt-24">
+      <div class="card-title">国家/地区分布</div>
+      <div class="pie-chart-container" id="pieRankMM"></div>
+    </div>
+  </div>
+
+  <div class="tab-content" id="rank-marathon-w">
+    <div class="search-bar">
+      <span class="search-icon">&#128269;</span>
+      <input type="text" placeholder="搜索运动员或国家..." oninput="filterTable('tableRankMW', this.value)">
+    </div>
+    <div class="table-container">
+      <table class="data-table" id="tableRankMW"></table>
+    </div>
+    <div class="card mt-24">
+      <div class="card-title">国家/地区分布</div>
+      <div class="pie-chart-container" id="pieRankMW"></div>
+    </div>
+  </div>
+
+  <div class="tab-content" id="rank-half-m">
+    <div class="search-bar">
+      <span class="search-icon">&#128269;</span>
+      <input type="text" placeholder="搜索运动员或国家..." oninput="filterTable('tableRankHM', this.value)">
+    </div>
+    <div class="table-container">
+      <table class="data-table" id="tableRankHM"></table>
+    </div>
+  </div>
+
+  <div class="tab-content" id="rank-half-w">
+    <div class="search-bar">
+      <span class="search-icon">&#128269;</span>
+      <input type="text" placeholder="搜索运动员或国家..." oninput="filterTable('tableRankHW', this.value)">
+    </div>
+    <div class="table-container">
+      <table class="data-table" id="tableRankHW"></table>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== SECTION 3: SIX MAJORS ==================== -->
+<div class="section" id="six-majors">
+  <div class="section-header">
+    <div class="section-title"><span class="icon">&#127947;</span> 六大满贯 World Marathon Majors</div>
+    <div class="section-desc">柏林 / 伦敦 / 波士顿 / 芝加哥 / 纽约 / 东京</div>
+  </div>
+
+  <div class="race-selector" id="majorRaceSelector"></div>
+
+  <div id="majorRaceContent"></div>
+</div>
+
+<!-- ==================== SECTION 4: OTHER RACES ==================== -->
+<div class="section" id="other-races">
+  <div class="section-header">
+    <div class="section-title"><span class="icon">&#127939;</span> 其他赛事 Other Major Races</div>
+    <div class="section-desc">瓦伦西亚 / 迪拜 / 巴黎 / 首尔 / 阿姆斯特丹 / 鹿特丹</div>
+  </div>
+
+  <div class="race-selector" id="otherRaceSelector"></div>
+  <div id="otherRaceContent"></div>
+</div>
+
+<!-- ==================== SECTION 5: ASIA ==================== -->
+<div class="section" id="asia">
+  <div class="section-header">
+    <div class="section-title"><span class="icon">&#127462;&#127475;</span> 亚洲区 Asia Region</div>
+    <div class="section-desc">亚洲纪录及排名</div>
+  </div>
+
+  <div class="hero-grid" id="asiaRecords"></div>
+
+  <div class="tabs" id="asiaRankTabs">
+    <button class="tab-btn active" data-tab="asia-m" onclick="switchTab('asiaRankTabs','asia-m')">男子 Top 10</button>
+    <button class="tab-btn" data-tab="asia-w" onclick="switchTab('asiaRankTabs','asia-w')">女子 Top 10</button>
+  </div>
+
+  <div class="tab-content active" id="asia-m">
+    <div class="search-bar">
+      <span class="search-icon">&#128269;</span>
+      <input type="text" placeholder="搜索运动员或国家..." oninput="filterTable('tableAsiaM', this.value)">
+    </div>
+    <div class="table-container">
+      <table class="data-table" id="tableAsiaM"></table>
+    </div>
+  </div>
+  <div class="tab-content" id="asia-w">
+    <div class="search-bar">
+      <span class="search-icon">&#128269;</span>
+      <input type="text" placeholder="搜索运动员或国家..." oninput="filterTable('tableAsiaW', this.value)">
+    </div>
+    <div class="table-container">
+      <table class="data-table" id="tableAsiaW"></table>
+    </div>
+  </div>
+
+  <div class="card mt-24">
+    <div class="card-title">亚洲国家对比（男子马拉松）</div>
+    <div class="perf-bar-container" id="asiaCountryBars"></div>
+  </div>
+</div>
+
+<!-- ==================== SECTION 6: CHINA ==================== -->
+<div class="section" id="china">
+  <div class="section-header">
+    <div class="section-title"><span class="icon">&#127464;&#127475;</span> 中国区 China Region</div>
+    <div class="section-desc">中国国家纪录及排名</div>
+  </div>
+
+  <div class="hero-grid" id="chinaRecords"></div>
+
+  <div class="tabs" id="chinaRankTabs">
+    <button class="tab-btn active" data-tab="china-m" onclick="switchTab('chinaRankTabs','china-m')">男子 Top 10</button>
+    <button class="tab-btn" data-tab="china-w" onclick="switchTab('chinaRankTabs','china-w')">女子 Top 10</button>
+  </div>
+
+  <div class="tab-content active" id="china-m">
+    <div class="search-bar">
+      <span class="search-icon">&#128269;</span>
+      <input type="text" placeholder="搜索运动员..." oninput="filterTable('tableChinaM', this.value)">
+    </div>
+    <div class="table-container">
+      <table class="data-table" id="tableChinaM"></table>
+    </div>
+  </div>
+  <div class="tab-content" id="china-w">
+    <div class="search-bar">
+      <span class="search-icon">&#128269;</span>
+      <input type="text" placeholder="搜索运动员..." oninput="filterTable('tableChinaW', this.value)">
+    </div>
+    <div class="table-container">
+      <table class="data-table" id="tableChinaW"></table>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="subsection-title">国内主要赛事</div>
+  <div class="race-selector" id="chinaRaceSelector"></div>
+  <div id="chinaRaceContent"></div>
+
+  <div class="divider"></div>
+
+  <div class="card">
+    <div class="card-title">中国马拉松历史里程碑</div>
+    <div class="timeline" id="chinaTimeline"></div>
+  </div>
+</div>
+
+<!-- ==================== SECTION 7: HAKONE EKIDEN ==================== -->
+<div class="section" id="hakone">
+  <div class="section-header">
+    <div class="section-title"><span class="icon">&#127947;&#127981;</span> 箱根驿传 Hakone Ekiden</div>
+    <div class="section-desc">东京箱根间往复大学驿传竞走 — 日本大学接力马拉松</div>
+  </div>
+
+  <div class="hero-grid" id="hakoneRecords"></div>
+
+  <div class="card mb-24">
+    <div class="card-title">赛事概述</div>
+    <p style="font-size:0.88rem;color:var(--text-secondary);line-height:1.8;">
+      箱根驿传全称"东京箱根间往复大学驿传竞走"，创办于1920年，是日本最具影响力的大学长距离接力赛。
+      赛事分为两天举行，路线连接东京（大手町）与箱根（芦之湖），全程约217.1公里，共10个区间。
+      <strong>去程（第1日）</strong>：第1区~第5区，东京→箱根，约107.5公里。
+      <strong>复路（第2日）</strong>：第6区~第10区，箱根→东京，约109.6公里。
+      每年1月2日、3日举行，参赛队伍为关东地区大学代表队（含种子校及预选赛晋级校），共20~21支队伍参赛。
+    </p>
+  </div>
+
+  <div class="card mb-24">
+    <div class="card-title">各区間纪录 Stage Records</div>
+    <div class="table-container">
+      <table class="data-table" id="hakoneStageTable"></table>
+    </div>
+  </div>
+
+  <div class="card mb-24">
+    <div class="card-title">各区間 Top 10（点击展开）</div>
+    <div id="hakoneStageDetails"></div>
+  </div>
+
+  <div class="card mb-24">
+    <div class="card-title">历代冠军 Champions (2015-2026)</div>
+    <div class="champ-grid" id="hakoneChampions"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">历代冠军总数排名 All-Time Championship Count</div>
+    <div class="table-container">
+      <table class="data-table" id="hakoneAllTime"></table>
+    </div>
+  </div>
+</div>
+
+</div><!-- end main-content -->
+
+<!-- Footer -->
+<!-- ==================== SECTION 8: MARATHON NEWS ==================== -->
+<div class="section" id="news">
+  <div class="section-header">
+    <div class="section-title"><span class="icon">&#128240;</span> 马拉松新闻 Marathon News</div>
+    <div class="section-desc">实时更新的全球马拉松与长跑新闻</div>
+  </div>
+
+  <!-- News Status Bar -->
+  <div class="news-status-bar" id="newsStatusBar">
+    <div class="news-status-left">
+      <span class="news-status-dot" id="newsStatusDot"></span>
+      <span id="newsStatusText">正在连接新闻服务...</span>
+    </div>
+    <div class="news-status-right">
+      <span id="newsLastUpdate">--</span>
+      <button class="news-refresh-btn" onclick="refreshNews()" title="手动刷新">
+        &#8635; 刷新
+      </button>
+    </div>
+  </div>
+
+  <!-- News Language Filter -->
+  <div class="news-filter-bar">
+    <button class="news-lang-btn active" data-lang="all" onclick="filterNewsByLang('all')">全部</button>
+    <button class="news-lang-btn" data-lang="zh" onclick="filterNewsByLang('zh')">中文</button>
+    <button class="news-lang-btn" data-lang="en" onclick="filterNewsByLang('en')">English</button>
+  </div>
+
+  <!-- News Loading -->
+  <div class="news-loading" id="newsLoading">
+    <div class="news-spinner"></div>
+    <p>正在获取最新马拉松新闻...</p>
+  </div>
+
+  <!-- News Grid -->
+  <div class="news-grid" id="newsGrid" style="display:none;"></div>
+
+  <!-- News Empty State -->
+  <div class="news-empty" id="newsEmpty" style="display:none;">
+    <div class="news-empty-icon">&#128230;</div>
+    <p>暂无新闻数据</p>
+    <p class="news-empty-hint">请确认后端服务已启动，或稍后重试</p>
+  </div>
+
+  <!-- News Error State -->
+  <div class="news-error" id="newsError" style="display:none;">
+    <div class="news-empty-icon">&#9888;&#65039;</div>
+    <p>无法连接到新闻服务</p>
+    <p class="news-empty-hint" id="newsErrorMsg">请确认后端服务已在 localhost:3000 启动</p>
+    <button class="news-retry-btn" onclick="connectNewsSSE()">重新连接</button>
+  </div>
+</div>
+
+<div class="footer">
+  <div class="footer-content">
+    <div class="footer-text">
+      数据来源：World Athletics / 各赛事官方网站 / 日本学生驿传竞技連盟<br>
+      最后更新：2026年4月29日 | 部分数据可能存在滞后
+    </div>
+    <div class="footer-text">
+      Marathon Statistics Dashboard &copy; 2026
+    </div>
+  </div>
+</div>
+
+<script>
+// ===================== DATA =====================
+
+const FLAGS = {
+  KEN: '肯尼亚', ETH: '埃塞俄比亚', UGA: '乌干达', NED: '荷兰', GBR: '英国', TZA: '坦桑尼亚', BRN: '巴林',
+  JPN: '日本', CHN: '中国', KOR: '韩国', PRK: '朝鲜', USA: '美国', MAR: '摩洛哥', ERI: '厄立特里亚',
+  ISR: '以色列', BEL: '比利时', RUS: '俄罗斯', BHR: '巴林'
+};
+
+const FLAG_URLS = {
+  KEN: 'https://flagcdn.com/24x18/ke.png', ETH: 'https://flagcdn.com/24x18/et.png', UGA: 'https://flagcdn.com/24x18/ug.png',
+  NED: 'https://flagcdn.com/24x18/nl.png', GBR: 'https://flagcdn.com/24x18/gb.png', TZA: 'https://flagcdn.com/24x18/tz.png',
+  BRN: 'https://flagcdn.com/24x18/bh.png', JPN: 'https://flagcdn.com/24x18/jp.png', CHN: 'https://flagcdn.com/24x18/cn.png',
+  KOR: 'https://flagcdn.com/24x18/kr.png', PRK: 'https://flagcdn.com/24x18/kp.png', USA: 'https://flagcdn.com/24x18/us.png',
+  MAR: 'https://flagcdn.com/24x18/ma.png', ERI: 'https://flagcdn.com/24x18/er.png', ISR: 'https://flagcdn.com/24x18/il.png',
+  BEL: 'https://flagcdn.com/24x18/be.png', RUS: 'https://flagcdn.com/24x18/ru.png', BHR: 'https://flagcdn.com/24x18/bh.png',
+};
+
+const WORLD_RECORDS = [
+  { event: '男子马拉松', time: '1:59:30', athlete: 'Sabastian Sawe', country: 'KEN', race: '伦敦', date: '2026.04.26', type: 'gold' },
+  { event: '女子马拉松（混合）', time: '2:09:56', athlete: 'Ruth Chepngetich', country: 'KEN', race: '芝加哥', date: '2024.10.13', type: 'gold' },
+  { event: '女子马拉松（女子-only）', time: '2:15:41', athlete: 'Tigst Assefa', country: 'ETH', race: '伦敦', date: '2026.04.26', type: 'blue' },
+  { event: '男子半程马拉松', time: '56:42', athlete: 'Jacob Kiplimo', country: 'UGA', race: '巴塞罗那', date: '2025.02.16', type: 'blue' },
+  { event: '女子半程马拉松', time: '1:02:52', athlete: 'Letesenbet Gidey', country: 'ETH', race: '瓦伦西亚', date: '2021.10.24', type: 'blue' },
+];
+
+const WR_MEN_TIMELINE = [
+  { year: '2026', text: 'Sabastian Sawe (KEN) 1:59:30 — 伦敦马拉松', detail: '人类首次突破2小时大关（正式比赛）', highlight: true },
+  { year: '2023', text: 'Kelvin Kiptum (KEN) 2:00:35 — 芝加哥马拉松', detail: '首场马拉松即打破世界纪录' },
+  { year: '2022', text: 'Eliud Kipchoge (KEN) 2:01:09 — 柏林马拉松', detail: '第四次打破世界纪录' },
+  { year: '2019', text: 'Kenenisa Bekele (ETH) 2:01:41 — 柏林马拉松', detail: '距当时世界纪录仅差2秒' },
+  { year: '2018', text: 'Eliud Kipchoge (KEN) 2:01:39 — 柏林马拉松', detail: '大幅提升世界纪录1分18秒' },
+  { year: '2014', text: 'Dennis Kimetto (KEN) 2:02:57 — 柏林马拉松', detail: '首次突破2:03大关' },
+  { year: '2014', text: 'Wilson Kipsang (KEN) 2:03:23 — 柏林马拉松', detail: '' },
+  { year: '2013', text: 'Wilson Kipsang (KEN) 2:03:23 — 柏林马拉松', detail: '' },
+  { year: '2011', text: 'Patrick Makau (KEN) 2:03:38 — 柏林马拉松', detail: '' },
+  { year: '2008', text: 'Haile Gebrselassie (ETH) 2:03:59 — 柏林马拉松', detail: '首次突破2:04大关' },
+];
+
+const WR_WOMEN_TIMELINE = [
+  { year: '2024', text: 'Ruth Chepngetich (KEN) 2:09:56 — 芝加哥马拉松', detail: '女子首次突破2:10大关', highlight: true },
+  { year: '2023', text: 'Tigst Assefa (ETH) 2:11:53 — 柏林马拉松', detail: '大幅提升世界纪录超过2分钟' },
+  { year: '2019', text: 'Brigid Kosgei (KEN) 2:14:04 — 芝加哥马拉松', detail: '打破保持16年之久的世界纪录' },
+  { year: '2003', text: 'Paula Radcliffe (GBR) 2:15:25 — 伦敦马拉松', detail: '保持长达16年的传奇纪录', highlight: true },
+  { year: '2002', text: 'Paula Radcliffe (GBR) 2:17:18 — 芝加哥马拉松', detail: '' },
+  { year: '2001', text: 'Naoko Takahashi (JPN) 2:19:46 — 柏林马拉松', detail: '首次突破2:20大关' },
+];
+
+const WORLD_TOP20_MEN_MARATHON = [
+  { rank:1, name:'Sabastian Sawe', country:'KEN', time:'1:59:30', race:'伦敦', year:'2026' },
+  { rank:2, name:'Yomif Kejelcha', country:'ETH', time:'1:59:41', race:'伦敦', year:'2026' },
+  { rank:3, name:'Jacob Kiplimo', country:'UGA', time:'2:00:28', race:'伦敦', year:'2026' },
+  { rank:4, name:'Kelvin Kiptum', country:'KEN', time:'2:00:35', race:'芝加哥', year:'2023' },
+  { rank:5, name:'Eliud Kipchoge', country:'KEN', time:'2:01:09', race:'柏林', year:'2022' },
+  { rank:6, name:'Amos Kipruto', country:'KEN', time:'2:01:39', race:'伦敦', year:'2026' },
+  { rank:7, name:'Kenenisa Bekele', country:'ETH', time:'2:01:41', race:'柏林', year:'2019' },
+  { rank:8, name:'Sisay Lemma', country:'ETH', time:'2:01:48', race:'瓦伦西亚', year:'2023' },
+  { rank:9, name:'Benson Kipruto', country:'KEN', time:'2:02:05', race:'东京', year:'2024' },
+  { rank:10, name:'John Korir', country:'KEN', time:'2:02:24', race:'瓦伦西亚', year:'2025' },
+  { rank:11, name:'Deresa Geleta', country:'ETH', time:'2:02:38', race:'瓦伦西亚', year:'2024' },
+  { rank:12, name:'Birhanu Legese', country:'ETH', time:'2:02:48', race:'柏林', year:'2019' },
+  { rank:13, name:'Timothy Kiplagat', country:'KEN', time:'2:02:55', race:'东京', year:'2024' },
+  { rank:14, name:'Mosinet Geremew', country:'ETH', time:'2:02:55', race:'伦敦', year:'2019' },
+  { rank:15, name:'Dennis Kimetto', country:'KEN', time:'2:02:57', race:'柏林', year:'2014' },
+  { rank:16, name:'Evans Chebet', country:'KEN', time:'2:03:00', race:'瓦伦西亚', year:'2020' },
+  { rank:17, name:'Gabriel Geay', country:'TZA', time:'2:03:00', race:'瓦伦西亚', year:'2022' },
+  { rank:18, name:'Lawrence Cherono', country:'KEN', time:'2:03:04', race:'瓦伦西亚', year:'2020' },
+  { rank:19, name:'Alexander Munyao', country:'KEN', time:'2:03:11', race:'瓦伦西亚', year:'2023' },
+  { rank:20, name:'Tamirat Tola', country:'ETH', time:'2:03:23', race:'伦敦', year:'2026' },
+];
+
+const WORLD_TOP20_WOMEN_MARATHON = [
+  { rank:1, name:'Ruth Chepngetich', country:'KEN', time:'2:09:56', race:'芝加哥', year:'2024' },
+  { rank:2, name:'Tigst Assefa', country:'ETH', time:'2:11:53', race:'柏林', year:'2023' },
+  { rank:3, name:'Sifan Hassan', country:'NED', time:'2:13:44', race:'芝加哥', year:'2023' },
+  { rank:4, name:'Joyciline Jepkosgei', country:'KEN', time:'2:14:00', race:'瓦伦西亚', year:'2025' },
+  { rank:5, name:'Brigid Kosgei', country:'KEN', time:'2:14:04', race:'芝加哥', year:'2019' },
+  { rank:6, name:'Peres Jepchirchir', country:'KEN', time:'2:14:43', race:'瓦伦西亚', year:'2025' },
+  { rank:7, name:'Hawi Feysa', country:'ETH', time:'2:14:57', race:'芝加哥', year:'2025' },
+  { rank:8, name:'Amane Beriso', country:'ETH', time:'2:14:58', race:'瓦伦西亚', year:'2022' },
+  { rank:9, name:'Paula Radcliffe', country:'GBR', time:'2:15:25', race:'伦敦', year:'2003' },
+  { rank:10, name:'Worknesh Degefa', country:'ETH', time:'2:15:51', race:'瓦伦西亚', year:'2023' },
+  { rank:11, name:'Sutume Kebede', country:'ETH', time:'2:15:55', race:'东京', year:'2024' },
+  { rank:12, name:'Tigist Ketema', country:'ETH', time:'2:16:07', race:'迪拜', year:'2024' },
+  { rank:13, name:'Rosemary Wanjiru', country:'KEN', time:'2:16:14', race:'东京', year:'2024' },
+  { rank:14, name:'Almaz Ayana', country:'ETH', time:'2:16:22', race:'瓦伦西亚', year:'2023' },
+  { rank:15, name:'Megertu Alemu', country:'ETH', time:'2:16:34', race:'伦敦', year:'2024' },
+  { rank:16, name:'Letesenbet Gidey', country:'ETH', time:'2:16:49', race:'瓦伦西亚', year:'2022' },
+  { rank:17, name:'Yalemzerf Yehualaw', country:'ETH', time:'2:16:52', race:'阿姆斯特丹', year:'2024' },
+  { rank:18, name:'Winfridah Moseti', country:'KEN', time:'2:16:56', race:'东京', year:'2025' },
+  { rank:19, name:'Mary Keitany', country:'KEN', time:'2:17:01', race:'伦敦', year:'2017' },
+  { rank:20, name:'Sheila Chepkirui', country:'KEN', time:'2:17:29', race:'瓦伦西亚', year:'2022' },
+];
+
+const WORLD_TOP10_MEN_HALF = [
+  { rank:1, name:'Jacob Kiplimo', country:'UGA', time:'56:42', race:'巴塞罗那', year:'2025' },
+  { rank:2, name:'Yomif Kejelcha', country:'ETH', time:'57:30', race:'瓦伦西亚', year:'2024' },
+  { rank:3, name:'Kibiwott Kandie', country:'KEN', time:'57:32', race:'瓦伦西亚', year:'2020' },
+  { rank:4, name:'Hagos Gebrhiwet', country:'ETH', time:'57:41', race:'瓦伦西亚', year:'2023' },
+  { rank:5, name:'Rhonex Kipruto', country:'KEN', time:'57:49', race:'瓦伦西亚', year:'2020' },
+  { rank:6, name:'Selemon Barega', country:'ETH', time:'57:50', race:'瓦伦西亚', year:'2023' },
+  { rank:7, name:'Alexander Munyao', country:'KEN', time:'57:59', race:'瓦伦西亚', year:'2020' },
+  { rank:8, name:'Geoffrey Kamworor', country:'KEN', time:'58:01', race:'哥本哈根', year:'2019' },
+  { rank:9, name:'Sabastian Sawe', country:'KEN', time:'58:05', race:'哥本哈根', year:'2024' },
+  { rank:10, name:'Abel Kipchumba', country:'KEN', time:'58:07', race:'瓦伦西亚', year:'2021' },
+];
+
+const WORLD_TOP10_WOMEN_HALF = [
+  { rank:1, name:'Letesenbet Gidey', country:'ETH', time:'1:02:52', race:'瓦伦西亚', year:'2021' },
+  { rank:2, name:'Agnes Ngetich', country:'KEN', time:'1:03:04', race:'瓦伦西亚', year:'2024' },
+  { rank:3, name:'Fotyen Tesfay', country:'ETH', time:'1:03:21', race:'瓦伦西亚', year:'2024' },
+  { rank:4, name:'Lilian Rengeruk', country:'KEN', time:'1:03:32', race:'瓦伦西亚', year:'2024' },
+  { rank:5, name:'Yalemzerf Yehualaw', country:'ETH', time:'1:03:51', race:'瓦伦西亚', year:'2021' },
+  { rank:6, name:'Ruth Chepngetich', country:'KEN', time:'1:04:02', race:'伊斯坦布尔', year:'2021' },
+  { rank:7, name:'Joyciline Jepkosgei', country:'KEN', time:'1:04:13', race:'巴塞罗那', year:'2025' },
+  { rank:8, name:'Girmawit Gebrzihair', country:'ETH', time:'1:04:14', race:'拉斯海马', year:'2022' },
+  { rank:9, name:'Ejgayehu Taye', country:'ETH', time:'1:04:14', race:'瓦伦西亚', year:'2024' },
+  { rank:10, name:'Tsigie Gebreselama', country:'ETH', time:'1:04:21', race:'里斯本', year:'2025' },
+];
+
+// Six Majors data
+const SIX_MAJORS = {
+  berlin: {
+    name: '柏林', nameEn: 'Berlin', icon: '🇩🇪',
+    desc: '世界最快赛道，诞生最多世界纪录的马拉松赛事',
+    menCR: { time: '2:01:09', athlete: 'Eliud Kipchoge', country: 'KEN', year: '2022' },
+    womenCR: { time: '2:11:53', athlete: 'Tigst Assefa', country: 'ETH', year: '2023' },
+    menTop: [
+      { rank:1, name:'Eliud Kipchoge', country:'KEN', time:'2:01:09', year:'2022' },
+      { rank:2, name:'Kenenisa Bekele', country:'ETH', time:'2:01:41', year:'2019' },
+      { rank:3, name:'Birhanu Legese', country:'ETH', time:'2:02:48', year:'2019' },
+      { rank:4, name:'Dennis Kimetto', country:'KEN', time:'2:02:57', year:'2014' },
+      { rank:5, name:'Eliud Kipchoge', country:'KEN', time:'2:03:32', year:'2023' },
+    ],
+    womenTop: [
+      { rank:1, name:'Tigst Assefa', country:'ETH', time:'2:11:53', year:'2023' },
+      { rank:2, name:'Valerie Aiyabei', country:'KEN', time:'2:17:23', year:'2024' },
+      { rank:3, name:'Irene Cheptai', country:'KEN', time:'2:17:51', year:'2024' },
+      { rank:4, name:'Gladys Chepngetich', country:'KEN', time:'2:18:04', year:'2025' },
+      { rank:5, name:'Sharon Lokedi', country:'KEN', time:'2:18:36', year:'2025' },
+    ],
+  },
+  london: {
+    name: '伦敦', nameEn: 'London', icon: '🇬🇧',
+    desc: '世界六大满贯之一，精英赛事，竞争最激烈',
+    menCR: { time: '2:01:25', athlete: 'Kelvin Kiptum', country: 'KEN', year: '2023' },
+    womenCR: { time: '2:15:25', athlete: 'Paula Radcliffe', country: 'GBR', year: '2003' },
+    menTop: [
+      { rank:1, name:'Kelvin Kiptum', country:'KEN', time:'2:01:25', year:'2023' },
+      { rank:2, name:'Sabastian Sawe', country:'KEN', time:'1:59:30', year:'2026' },
+      { rank:3, name:'Yomif Kejelcha', country:'ETH', time:'1:59:41', year:'2026' },
+      { rank:4, name:'Jacob Kiplimo', country:'UGA', time:'2:00:28', year:'2026' },
+      { rank:5, name:'Amos Kipruto', country:'KEN', time:'2:01:39', year:'2026' },
+    ],
+    womenTop: [
+      { rank:1, name:'Paula Radcliffe', country:'GBR', time:'2:15:25', year:'2003' },
+      { rank:2, name:'Tigst Assefa', country:'ETH', time:'2:15:41', year:'2026' },
+      { rank:3, name:'Megertu Alemu', country:'ETH', time:'2:16:34', year:'2024' },
+      { rank:4, name:'Sifan Hassan', country:'NED', time:'2:18:33', year:'2024' },
+      { rank:5, name:'Peres Jepchirchir', country:'KEN', time:'2:16:16', year:'2022' },
+    ],
+  },
+  boston: {
+    name: '波士顿', nameEn: 'Boston', icon: '🇺🇸',
+    desc: '世界最古老的年度马拉松赛事，创办于1897年',
+    menCR: { time: '2:01:52', athlete: 'John Korir', country: 'KEN', year: '2026' },
+    womenCR: { time: '2:17:22', athlete: 'Sharon Lokedi', country: 'KEN', year: '2025' },
+    menTop: [
+      { rank:1, name:'John Korir', country:'KEN', time:'2:01:52', year:'2026' },
+      { rank:2, name:'Evans Chebet', country:'KEN', time:'2:03:00', year:'2023' },
+      { rank:3, name:'Lawrence Cherono', country:'KEN', time:'2:03:02', year:'2024' },
+      { rank:4, name:'Sisay Lemma', country:'ETH', time:'2:04:32', year:'2025' },
+      { rank:5, name:'Gabriel Geay', country:'TZA', time:'2:04:42', year:'2025' },
+    ],
+    womenTop: [
+      { rank:1, name:'Sharon Lokedi', country:'KEN', time:'2:17:22', year:'2025' },
+      { rank:2, name:'Hellen Obiri', country:'KEN', time:'2:18:38', year:'2024' },
+      { rank:3, name:'Worknesh Degefa', country:'ETH', time:'2:19:11', year:'2024' },
+      { rank:4, name:'Mary Ngugi', country:'KEN', time:'2:19:32', year:'2025' },
+      { rank:5, name:'Irene Cheptai', country:'KEN', time:'2:19:42', year:'2025' },
+    ],
+  },
+  chicago: {
+    name: '芝加哥', nameEn: 'Chicago', icon: '🇺🇸',
+    desc: '以平坦快速的赛道著称，多次诞生世界纪录',
+    menCR: { time: '2:00:35', athlete: 'Kelvin Kiptum', country: 'KEN', year: '2023' },
+    womenCR: { time: '2:09:56', athlete: 'Ruth Chepngetich', country: 'KEN', year: '2024' },
+    menTop: [
+      { rank:1, name:'Kelvin Kiptum', country:'KEN', time:'2:00:35', year:'2023' },
+      { rank:2, name:'Ruth Chepngetich', country:'KEN', time:'2:00:35', year:'2023' },
+      { rank:3, name:'Seifu Tura', country:'ETH', time:'2:04:29', year:'2023' },
+      { rank:4, name:'Benson Kipruto', country:'KEN', time:'2:04:32', year:'2024' },
+      { rank:5, name:'John Korir', country:'KEN', time:'2:04:49', year:'2024' },
+    ],
+    womenTop: [
+      { rank:1, name:'Ruth Chepngetich', country:'KEN', time:'2:09:56', year:'2024' },
+      { rank:2, name:'Sifan Hassan', country:'NED', time:'2:13:44', year:'2023' },
+      { rank:3, name:'Hawi Feysa', country:'ETH', time:'2:14:57', year:'2025' },
+      { rank:4, name:'Brigid Kosgei', country:'KEN', time:'2:14:04', year:'2019' },
+      { rank:5, name:'Joyciline Jepkosgei', country:'KEN', time:'2:16:16', year:'2022' },
+    ],
+  },
+  newyork: {
+    name: '纽约', nameEn: 'New York', icon: '🇺🇸',
+    desc: '全球规模最大的马拉松赛事之一，赛道极具挑战',
+    menCR: { time: '2:04:58', athlete: 'Tamirat Tola', country: 'ETH', year: '2023' },
+    womenCR: { time: '2:19:51', athlete: 'Hellen Obiri', country: 'KEN', year: '2025' },
+    menTop: [
+      { rank:1, name:'Tamirat Tola', country:'ETH', time:'2:04:58', year:'2023' },
+      { rank:2, name:'Albert Korir', country:'KEN', time:'2:05:01', year:'2021' },
+      { rank:3, name:'Evans Chebet', country:'KEN', time:'2:05:06', year:'2022' },
+      { rank:4, name:'Abel Kipchumba', country:'KEN', time:'2:05:26', year:'2024' },
+      { rank:5, name:'Galen Rupp', country:'USA', time:'2:05:38', year:'2024' },
+    ],
+    womenTop: [
+      { rank:1, name:'Hellen Obiri', country:'KEN', time:'2:19:51', year:'2025' },
+      { rank:2, name:'Sheila Chepkirui', country:'KEN', time:'2:22:07', year:'2024' },
+      { rank:3, name:'Letesenbet Gidey', country:'ETH', time:'2:22:39', year:'2024' },
+      { rank:4, name:'Tigst Assefa', country:'ETH', time:'2:23:03', year:'2023' },
+      { rank:5, name:'Peres Jepchirchir', country:'KEN', time:'2:23:21', year:'2022' },
+    ],
+  },
+  tokyo: {
+    name: '东京', nameEn: 'Tokyo', icon: '🇯🇵',
+    desc: '亚洲唯一的世界马拉松大满贯赛事',
+    menCR: { time: '2:02:16', athlete: 'Benson Kipruto', country: 'KEN', year: '2024' },
+    womenCR: { time: '2:15:55', athlete: 'Sutume Kebede', country: 'ETH', year: '2024' },
+    menTop: [
+      { rank:1, name:'Benson Kipruto', country:'KEN', time:'2:02:16', year:'2024' },
+      { rank:2, name:'Timothy Kiplagat', country:'KEN', time:'2:02:55', year:'2024' },
+      { rank:3, name:'Rosemary Wanjiru', country:'KEN', time:'2:16:14', year:'2024' },
+      { rank:4, name:'Suguru Osako', country:'JPN', time:'2:05:22', year:'2024' },
+      { rank:5, name:'Alexander Mutiso', country:'KEN', time:'2:04:01', year:'2025' },
+    ],
+    womenTop: [
+      { rank:1, name:'Sutume Kebede', country:'ETH', time:'2:15:55', year:'2024' },
+      { rank:2, name:'Rosemary Wanjiru', country:'KEN', time:'2:16:14', year:'2024' },
+      { rank:3, name:'Winfridah Moseti', country:'KEN', time:'2:16:56', year:'2025' },
+      { rank:4, name:'Honami Maeda', country:'JPN', time:'2:18:59', year:'2024' },
+      { rank:5, name:'Amane Beriso', country:'ETH', time:'2:19:34', year:'2023' },
+    ],
+  },
+};
+
+// Other Major Races
+const OTHER_RACES = {
+  valencia: {
+    name: '瓦伦西亚', nameEn: 'Valencia', icon: '🇪🇸',
+    desc: '世界最快马拉松赛道之一，多次诞生历史最佳成绩',
+    menCR: { time: '2:01:48', athlete: 'Sisay Lemma', country: 'ETH', year: '2023' },
+    womenCR: { time: '2:14:00', athlete: 'Joyciline Jepkosgei', country: 'KEN', year: '2025' },
+    menTop: [
+      { rank:1, name:'Sisay Lemma', country:'ETH', time:'2:01:48', year:'2023' },
+      { rank:2, name:'John Korir', country:'KEN', time:'2:02:24', year:'2025' },
+      { rank:3, name:'Deresa Geleta', country:'ETH', time:'2:02:38', year:'2024' },
+      { rank:4, name:'Evans Chebet', country:'KEN', time:'2:03:00', year:'2020' },
+      { rank:5, name:'Gabriel Geay', country:'TZA', time:'2:03:00', year:'2022' },
+    ],
+    womenTop: [
+      { rank:1, name:'Joyciline Jepkosgei', country:'KEN', time:'2:14:00', year:'2025' },
+      { rank:2, name:'Peres Jepchirchir', country:'KEN', time:'2:14:43', year:'2025' },
+      { rank:3, name:'Amane Beriso', country:'ETH', time:'2:14:58', year:'2022' },
+      { rank:4, name:'Worknesh Degefa', country:'ETH', time:'2:15:51', year:'2023' },
+      { rank:5, name:'Almaz Ayana', country:'ETH', time:'2:16:22', year:'2023' },
+    ],
+  },
+  dubai: {
+    name: '迪拜', nameEn: 'Dubai', icon: '🇦🇪',
+    desc: '以高额奖金吸引世界顶尖选手的沙漠马拉松',
+    menCR: { time: '2:03:34', athlete: 'Mosinet Geremew', country: 'ETH', year: '2019' },
+    womenCR: { time: '2:16:07', athlete: 'Tigist Ketema', country: 'ETH', year: '2024' },
+    menTop: [
+      { rank:1, name:'Mosinet Geremew', country:'ETH', time:'2:03:34', year:'2019' },
+      { rank:2, name:'Herpaasa Kana', country:'ETH', time:'2:03:46', year:'2025' },
+      { rank:3, name:'Getaneh Molla', country:'ETH', time:'2:03:52', year:'2025' },
+      { rank:4, name:'Bashir Abdi', country:'BEL', time:'2:03:57', year:'2025' },
+      { rank:5, name:'Abebe Degefa', country:'ETH', time:'2:04:01', year:'2025' },
+    ],
+    womenTop: [
+      { rank:1, name:'Tigist Ketema', country:'ETH', time:'2:16:07', year:'2024' },
+      { rank:2, name:'Bekelech Gidey', country:'ETH', time:'2:18:12', year:'2024' },
+      { rank:3, name:'Amane Beriso', country:'ETH', time:'2:18:24', year:'2023' },
+      { rank:4, name:'Stella Chesang', country:'UGA', time:'2:18:35', year:'2024' },
+      { rank:5, name:'Ruti Aga', country:'ETH', time:'2:18:49', year:'2024' },
+    ],
+  },
+  paris: {
+    name: '巴黎', nameEn: 'Paris', icon: '🇫🇷',
+    desc: '穿越巴黎市中心的经典城市马拉松',
+    menCR: { time: '2:04:21', athlete: 'Kenenisa Bekele', country: 'ETH', year: '2014' },
+    womenCR: { time: '2:19:48', athlete: 'Judith Jeptum Korir', country: 'KEN', year: '2023' },
+    menTop: [
+      { rank:1, name:'Kenenisa Bekele', country:'ETH', time:'2:04:21', year:'2014' },
+      { rank:2, name:'Abel Kipchumba', country:'KEN', time:'2:04:24', year:'2023' },
+      { rank:3, name:'Elisha Rotich', country:'KEN', time:'2:04:32', year:'2024' },
+      { rank:4, name:'Mulugeta Asefa', country:'ETH', time:'2:04:42', year:'2024' },
+      { rank:5, name:'Deso Gelmisa', country:'ETH', time:'2:05:07', year:'2023' },
+    ],
+    womenTop: [
+      { rank:1, name:'Judith Jeptum Korir', country:'KEN', time:'2:19:48', year:'2023' },
+      { rank:2, name:'Helalia Johannes', country:'NAM', time:'2:22:25', year:'2024' },
+      { rank:3, name:'Visiline Jepkesho', country:'KEN', time:'2:22:45', year:'2024' },
+      { rank:4, name:'Ethiopia Sechale', country:'ETH', time:'2:23:10', year:'2024' },
+      { rank:5, name:'Betsy Saina', country:'KEN', time:'2:23:28', year:'2023' },
+    ],
+  },
+  seoul: {
+    name: '首尔', nameEn: 'Seoul', icon: '🇰🇷',
+    desc: '韩国最大的马拉松赛事，亚洲历史最悠久的国际马拉松之一',
+    menCR: { time: '2:05:37', athlete: 'Oh Joo-han', country: 'KOR', year: '2024' },
+    womenCR: { time: '2:19:51', athlete: 'Zhou Chunxiu', country: 'CHN', year: '2006' },
+    menTop: [
+      { rank:1, name:'Oh Joo-han', country:'KOR', time:'2:05:37', year:'2024' },
+      { rank:2, name:'Feng Peiyou', country:'CHN', time:'2:06:28', year:'2024' },
+      { rank:3, name:'Yuya Yoshida', country:'JPN', time:'2:06:33', year:'2024' },
+      { rank:4, name:'Kim Do-hyun', country:'KOR', time:'2:06:47', year:'2024' },
+      { rank:5, name:'Park Sung-ho', country:'KOR', time:'2:07:01', year:'2024' },
+    ],
+    womenTop: [
+      { rank:1, name:'Zhou Chunxiu', country:'CHN', time:'2:19:51', year:'2006' },
+      { rank:2, name:'Wei Yanan', country:'CHN', time:'2:23:12', year:'2007' },
+      { rank:3, name:'Kim Ji-yoo', country:'KOR', time:'2:24:41', year:'2024' },
+      { rank:4, name:'Lee Eun-hee', country:'KOR', time:'2:25:03', year:'2024' },
+      { rank:5, name:'Choi Kyung-sun', country:'KOR', time:'2:26:18', year:'2024' },
+    ],
+  },
+  amsterdam: {
+    name: '阿姆斯特丹', nameEn: 'Amsterdam', icon: '🇳🇱',
+    desc: '荷兰最大的马拉松赛事，以平坦快速的赛道著称',
+    menCR: { time: '2:03:36', athlete: 'Tamirat Tola', country: 'ETH', year: '2021' },
+    womenCR: { time: '2:16:52', athlete: 'Yalemzerf Yehualaw', country: 'ETH', year: '2024' },
+    menTop: [
+      { rank:1, name:'Tamirat Tola', country:'ETH', time:'2:03:36', year:'2021' },
+      { rank:2, name:'Abel Kipchumba', country:'KEN', time:'2:03:45', year:'2024' },
+      { rank:3, name:'Bethwell Birgen', country:'KEN', time:'2:04:03', year:'2024' },
+      { rank:4, name:'Tsegaye Getachew', country:'ETH', time:'2:04:09', year:'2024' },
+      { rank:5, name:'Kibiwott Kandie', country:'KEN', time:'2:04:17', year:'2024' },
+    ],
+    womenTop: [
+      { rank:1, name:'Yalemzerf Yehualaw', country:'ETH', time:'2:16:52', year:'2024' },
+      { rank:2, name:'Fotyen Tesfay', country:'ETH', time:'2:18:51', year:'2024' },
+      { rank:3, name:'Tigist Ketema', country:'ETH', time:'2:19:12', year:'2024' },
+      { rank:4, name:'Irene Cheptai', country:'KEN', time:'2:19:42', year:'2024' },
+      { rank:5, name:'Stella Chesang', country:'UGA', time:'2:20:01', year:'2024' },
+    ],
+  },
+  rotterdam: {
+    name: '鹿特丹', nameEn: 'Rotterdam', icon: '🇳🇱',
+    desc: '荷兰经典马拉松赛事，以平坦赛道和优异成绩闻名',
+    menCR: { time: '2:03:36', athlete: 'Bashir Abdi', country: 'BEL', year: '2021' },
+    womenCR: { time: '2:18:58', athlete: 'Tigist Abayechew', country: 'ETH', year: '2024' },
+    menTop: [
+      { rank:1, name:'Bashir Abdi', country:'BEL', time:'2:03:36', year:'2021' },
+      { rank:2, name:'Khalid Choukoud', country:'MAR', time:'2:04:06', year:'2024' },
+      { rank:3, name:'Mohamed Reda El Aaraby', country:'MAR', time:'2:04:15', year:'2024' },
+      { rank:4, name:'Peter Kipruto', country:'KEN', time:'2:04:18', year:'2024' },
+      { rank:5, name:'Abdi Nageeye', country:'NED', time:'2:04:24', year:'2024' },
+    ],
+    womenTop: [
+      { rank:1, name:'Tigist Abayechew', country:'ETH', time:'2:18:58', year:'2024' },
+      { rank:2, name:'Ashete Bekere', country:'ETH', time:'2:19:38', year:'2024' },
+      { rank:3, name:'Irene Cheptai', country:'KEN', time:'2:20:03', year:'2024' },
+      { rank:4, name:'Nigisti Haftu', country:'ETH', time:'2:20:18', year:'2024' },
+      { rank:5, name:'Jip Vastenburg', country:'NED', time:'2:22:41', year:'2024' },
+    ],
+  },
+};
+
+// Asia data
+const ASIA_RECORDS = [
+  { event: '男子马拉松', time: '2:04:43', athlete: 'El Hassan El Abbassi', country: 'BRN', race: '瓦伦西亚', date: '2018', type: 'gold' },
+  { event: '女子马拉松', time: '2:18:59', athlete: 'Honami Maeda', country: 'JPN', race: '大阪', date: '2024', type: 'gold' },
+  { event: '男子半程马拉松', time: '58:40', athlete: 'Abraham Cheroben', country: 'BRN', race: '哥本哈根', date: '2017', type: 'blue' },
+  { event: '女子半程马拉松', time: '1:05:22', athlete: 'Violah Jepchumba', country: 'BRN', race: '布拉格', date: '2017', type: 'blue' },
+];
+
+const ASIA_TOP10_MEN = [
+  { rank:1, name:'El Hassan El Abbassi', country:'BRN', time:'2:04:43', race:'瓦伦西亚', year:'2018' },
+  { rank:2, name:'Suguru Osako', country:'JPN', time:'2:04:55', race:'东京', year:'2020' },
+  { rank:3, name:'Kengo Suzuki', country:'JPN', time:'2:04:56', race:'琵琶湖', year:'2021' },
+  { rank:4, name:'Marius Kimutai', country:'BRN', time:'2:05:06', race:'阿姆斯特丹', year:'2018' },
+  { rank:5, name:'Yohei Ikeda', country:'JPN', time:'2:05:12', race:'东京', year:'2026' },
+  { rank:6, name:'Yuya Yoshida', country:'JPN', time:'2:05:16', race:'东京', year:'2026' },
+  { rank:7, name:'Ryota Kondo', country:'JPN', time:'2:05:39', race:'琵琶湖', year:'2024' },
+  { rank:8, name:'Ichitaka Yamashita', country:'JPN', time:'2:05:51', race:'东京', year:'2026' },
+  { rank:9, name:'Kyohei Hosoya', country:'JPN', time:'2:05:58', race:'大阪', year:'2025' },
+  { rank:9, name:'Feng Peiyou', country:'CHN', time:'2:05:58', race:'东京', year:'2026' },
+];
+
+const ASIA_TOP10_WOMEN = [
+  { rank:1, name:'Honami Maeda', country:'JPN', time:'2:18:59', race:'大阪', year:'2024' },
+  { rank:2, name:'Mizuki Noguchi', country:'JPN', time:'2:19:12', race:'柏林', year:'2005' },
+  { rank:3, name:'Hitomi Niiya', country:'JPN', time:'2:19:24', race:'大阪', year:'2023' },
+  { rank:4, name:'Sun Yingjie', country:'CHN', time:'2:19:39', race:'北京', year:'2003' },
+  { rank:5, name:'Yoko Shibui', country:'JPN', time:'2:19:41', race:'大阪', year:'2004' },
+  { rank:6, name:'Naoko Takahashi', country:'JPN', time:'2:19:46', race:'柏林', year:'2001' },
+  { rank:7, name:'Zhou Chunxiu', country:'CHN', time:'2:19:51', race:'首尔', year:'2006' },
+  { rank:8, name:'Mikuni Yada', country:'JPN', time:'2:19:57', race:'大阪', year:'2025' },
+  { rank:9, name:'Eunice Chumba', country:'BRN', time:'2:20:02', race:'芝加哥', year:'2017' },
+  { rank:10, name:'Desi Mokonin', country:'BRN', time:'2:20:07', race:'瓦伦西亚', year:'2021' },
+];
+
+// China data
+const CHINA_RECORDS = [
+  { event: '男子马拉松', time: '2:05:58', athlete: '丰配友', country: 'CHN', race: '东京', date: '2026', type: 'gold' },
+  { event: '女子马拉松', time: '2:19:39', athlete: '孙英杰', country: 'CHN', race: '北京', date: '2003', type: 'gold' },
+  { event: '男子半程马拉松', time: '1:01:15', athlete: '王文杰', country: 'CHN', race: '北京', date: '2026', type: 'blue' },
+  { event: '女子半程马拉松', time: '1:07:55', athlete: '张德顺', country: 'CHN', race: '仁寿', date: '2024', type: 'blue' },
+];
+
+const CHINA_TOP10_MEN = [
+  { rank:1, name:'丰配友', country:'CHN', time:'2:05:58', race:'东京', year:'2026' },
+  { rank:2, name:'何杰', country:'CHN', time:'2:06:57', race:'无锡', year:'2024' },
+  { rank:3, name:'杨绍辉', country:'CHN', time:'2:07:09', race:'福冈', year:'2023' },
+  { rank:4, name:'毛金虎', country:'CHN', time:'2:07:36', race:'无锡', year:'2026' },
+  { rank:5, name:'吴向东', country:'CHN', time:'2:08:04', race:'大阪', year:'2024' },
+  { rank:6, name:'陈天宇', country:'CHN', time:'2:08:11', race:'北京', year:'2024' },
+  { rank:7, name:'董国建', country:'CHN', time:'2:08:12', race:'大阪', year:'2024' },
+];
+
+const CHINA_TOP10_WOMEN = [
+  { rank:1, name:'孙英杰', country:'CHN', time:'2:19:39', race:'北京', year:'2003' },
+  { rank:2, name:'周春秀', country:'CHN', time:'2:19:51', race:'首尔', year:'2006' },
+  { rank:3, name:'张德顺', country:'CHN', time:'2:20:53', race:'东京', year:'2025' },
+  { rank:4, name:'张莹莹', country:'CHN', time:'2:22:38', race:'厦门', year:'2008' },
+  { rank:5, name:'王佳丽', country:'CHN', time:'2:22:41', race:'重庆', year:'2012' },
+  { rank:6, name:'魏亚楠', country:'CHN', time:'2:23:12', race:'首尔', year:'2007' },
+  { rank:7, name:'张淑晶', country:'CHN', time:'2:23:17', race:'北京', year:'2002' },
+  { rank:8, name:'白雪', country:'CHN', time:'2:23:27', race:'厦门', year:'2008' },
+];
+
+const CHINA_RACES = {
+  beijing: {
+    name: '北京马拉松', nameEn: 'Beijing Marathon', icon: '🏛️',
+    desc: '中国创办最早的马拉松赛事之一，创办于1981年',
+    menCR: { time: '2:07:06', athlete: 'Dejene Debela', country: 'ETH', year: '2019' },
+    womenCR: { time: '2:19:39', athlete: '孙英杰', country: 'CHN', year: '2003' },
+  },
+  shanghai: {
+    name: '上海马拉松', nameEn: 'Shanghai Marathon', icon: '🌃',
+    desc: '中国最具国际影响力的马拉松赛事之一',
+    menCR: { time: '2:05:35', athlete: 'Paul Lonyangata', country: 'KEN', year: '2017' },
+    womenCR: { time: '2:16:36', athlete: 'Yebrgual Melese', country: 'ETH', year: '2018' },
+  },
+  xiamen: {
+    name: '厦门马拉松', nameEn: 'Xiamen Marathon', icon: '🌊',
+    desc: '中国最重要的马拉松赛事之一，被誉为"最美马拉松赛道"',
+    menCR: { time: '2:06:06', athlete: 'Moses Kibet', country: 'KEN', year: '2024' },
+    womenCR: { time: '2:18:46', athlete: 'Bekelech Gidey', country: 'ETH', year: '2024' },
+  },
+  guangzhou: {
+    name: '广州马拉松', nameEn: 'Guangzhou Marathon', icon: '🌺',
+    desc: '华南地区最重要的马拉松赛事',
+    menCR: { time: '2:06:28', athlete: 'Abel Kipchumba', country: 'KEN', year: '2023' },
+    womenCR: { time: '2:25:13', athlete: 'Wang Jiali', country: 'CHN', year: '2019' },
+  },
+  wuhan: {
+    name: '武汉马拉松', nameEn: 'Wuhan Marathon', icon: '🏯',
+    desc: '中国中部地区规模最大的马拉松赛事',
+    menCR: { time: '2:08:51', athlete: 'Andrew Kiptoo', country: 'KEN', year: '2024' },
+    womenCR: { time: '2:24:14', athlete: 'Li Dan', country: 'CHN', year: '2024' },
+  },
+  hangzhou: {
+    name: '杭州马拉松', nameEn: 'Hangzhou Marathon', icon: '🍃',
+    desc: '中国历史最悠久的马拉松赛事之一，前身为西湖桂花马拉松',
+    menCR: { time: '2:07:47', athlete: 'Kipkemoi Kipyegon', country: 'KEN', year: '2023' },
+    womenCR: { time: '2:28:10', athlete: 'Zhang Deshun', country: 'CHN', year: '2023' },
+  },
+};
+
+const CHINA_TIMELINE = [
+  { year: '2026', text: '丰配友 东京马拉松跑出2:05:58，打破全国纪录', highlight: true },
+  { year: '2026', text: '王文杰 北京半马跑出1:01:15，打破全国半马纪录', highlight: true },
+  { year: '2024', text: '何杰 无锡马拉松跑出2:06:57，刷新全国纪录', highlight: true },
+  { year: '2023', text: '杨绍辉 福冈马拉松跑出2:07:09，刷新全国纪录' },
+  { year: '2021', text: '彭建华 徐州马拉松跑出2:09:57，首次突破2:10' },
+  { year: '2019', text: '多布杰 徐州马拉松跑出2:10:29' },
+  { year: '2007', text: '周春秀 伦敦马拉松获得世锦赛冠军' },
+  { year: '2003', text: '孙英杰 北京马拉松跑出2:19:39，创全国纪录（至今女子纪录）', highlight: true },
+  { year: '2001', text: '中国首次举办北京国际马拉松赛（1981年创办后持续发展）' },
+  { year: '1981', text: '首届北京国际马拉松赛举办，中国马拉松运动正式起步', highlight: true },
+];
+
+// Hakone data
+const HAKONE_RECORDS = [
+  { event: '总成绩纪录', time: '10:37:34', athlete: '青山学院大学', country: 'JPN', race: '', date: '2026', type: 'gold' },
+  { event: '去程纪录', time: '5:18:08', athlete: '青山学院大学', country: 'JPN', race: '', date: '2026', type: 'blue' },
+  { event: '复路纪录', time: '5:19:26', athlete: '青山学院大学', country: 'JPN', race: '', date: '2026', type: 'blue' },
+];
+
+const HAKONE_STAGES = [
+  { stage:1, name:'第1区', dist:'21.3km', holder:'青木陸 (Kokugakuin)', time:'1:00:28', year:'2026' },
+  { stage:2, name:'第2区', dist:'23.1km', holder:'Victor Kimtai (Josai)', time:'1:05:09', year:'2026' },
+  { stage:3, name:'第3区', dist:'21.4km', holder:'Y.Vincent (Tokyo Intl)', time:'59:25', year:'2020' },
+  { stage:4, name:'第4区', dist:'20.9km', holder:'Y.Vincent (Tokyo Intl)', time:'1:00:00', year:'2023' },
+  { stage:5, name:'第5区', dist:'20.8km', holder:'黒田朝陽 (Aoyama Gakuin)', time:'1:07:16', year:'2026' },
+  { stage:6, name:'第6区', dist:'20.8km', holder:'野村亜澄 (Aoyama Gakuin)', time:'56:47', year:'2025' },
+  { stage:7, name:'第7区', dist:'21.3km', holder:'佐藤圭太 (Komazawa)', time:'1:00:43', year:'2025' },
+  { stage:8, name:'第8区', dist:'21.4km', holder:'塩出翔太 (Aoyama Gakuin)', time:'1:03:45', year:'2026' },
+  { stage:9, name:'第9区', dist:'23.1km', holder:'中村優斗 (Aoyama Gakuin)', time:'1:07:15', year:'2022' },
+  { stage:10, name:'第10区', dist:'23.0km', holder:'佐藤圭太 (Komazawa)', time:'1:07:31', year:'2026' },
+];
+
+const HAKONE_STAGE_TOP10 = {
+  1: [
+    { rank:1, name:'青木陸', school:'Kokugakuin', time:'1:00:28', year:'2026' },
+    { rank:2, name:'鈴木芽吹', school:'Komazawa', time:'1:00:45', year:'2025' },
+    { rank:3, name:'吉居大和', school:'Komazawa', time:'1:00:56', year:'2022' },
+    { rank:4, name:'伊藤蒼唯', school:'Aoyama Gakuin', time:'1:01:02', year:'2026' },
+    { rank:5, name:'西川雄飛', school:'Tokai', time:'1:01:05', year:'2025' },
+  ],
+  2: [
+    { rank:1, name:'Victor Kimtai', school:'Josai', time:'1:05:09', year:'2026' },
+    { rank:2, name:'Patrick Wambua', school:'Yamanashi Gakuin', time:'1:05:22', year:'2024' },
+    { rank:3, name:'Jonathan Ndiku', school:'Komazawa', time:'1:05:36', year:'2015' },
+    { rank:4, name:'Duncan Koech', school:'Aoyama Gakuin', time:'1:05:43', year:'2015' },
+    { rank:5, name:'村上響', school:'Juntendo', time:'1:06:02', year:'2026' },
+  ],
+  3: [
+    { rank:1, name:'Y.Vincent', school:'Tokyo Intl', time:'59:25', year:'2020' },
+    { rank:2, name:'Y.Vincent', school:'Tokyo Intl', time:'59:50', year:'2021' },
+    { rank:3, name:'相澤晃', school:'Tokai', time:'1:00:00', year:'2020' },
+    { rank:4, name:'伊藤達彦', school:'Tokai', time:'1:00:02', year:'2019' },
+    { rank:5, name:'山本歩夢', school:'Aoyama Gakuin', time:'1:00:05', year:'2026' },
+  ],
+  4: [
+    { rank:1, name:'Y.Vincent', school:'Tokyo Intl', time:'1:00:00', year:'2023' },
+    { rank:2, name:'鈴木塁人', school:'Aoyama Gakuin', time:'1:00:12', year:'2026' },
+    { rank:3, name:'平林清澄', school:'Juntendo', time:'1:00:18', year:'2025' },
+    { rank:4, name:'吉田圭太', school:'Komazawa', time:'1:00:22', year:'2024' },
+    { rank:5, name:'目片将大', school:'Waseda', time:'1:00:25', year:'2025' },
+  ],
+  5: [
+    { rank:1, name:'黒田朝陽', school:'Aoyama Gakuin', time:'1:07:16', year:'2026' },
+    { rank:2, name:'神林勇太', school:'Aoyama Gakuin', time:'1:07:32', year:'2025' },
+    { rank:3, name:'山野翔太', school:'Komazawa', time:'1:07:45', year:'2024' },
+    { rank:4, name:'松尾陽介', school:'Tokai', time:'1:07:52', year:'2023' },
+    { rank:5, name:'小池黎', school:'Juntendo', time:'1:08:01', year:'2026' },
+  ],
+  6: [
+    { rank:1, name:'野村亜澄', school:'Aoyama Gakuin', time:'56:47', year:'2025' },
+    { rank:2, name:'林奎介', school:'Komazawa', time:'57:10', year:'2026' },
+    { rank:3, name:'館澤亨次', school:'Tokai', time:'57:22', year:'2020' },
+    { rank:4, name:'中村友哉', school:'Juntendo', time:'57:30', year:'2026' },
+    { rank:5, name:'横田峻', school:'Aoyama Gakuin', time:'57:35', year:'2026' },
+  ],
+  7: [
+    { rank:1, name:'佐藤圭太', school:'Komazawa', time:'1:00:43', year:'2025' },
+    { rank:2, name:'荒巻朋熙', school:'Aoyama Gakuin', time:'1:00:52', year:'2026' },
+    { rank:3, name:'山下一貴', school:'Komazawa', time:'1:01:02', year:'2022' },
+    { rank:4, name:'田中悠登', school:'Juntendo', time:'1:01:08', year:'2025' },
+    { rank:5, name:'石丸惇那', school:'Tokai', time:'1:01:12', year:'2026' },
+  ],
+  8: [
+    { rank:1, name:'塩出翔太', school:'Aoyama Gakuin', time:'1:03:45', year:'2026' },
+    { rank:2, name:'花尾恭輔', school:'Aoyama Gakuin', time:'1:03:52', year:'2025' },
+    { rank:3, name:'小松陽平', school:'Komazawa', time:'1:04:01', year:'2024' },
+    { rank:4, name:'清水颯大', school:'Tokai', time:'1:04:08', year:'2026' },
+    { rank:5, name:'松本昂大', school:'Waseda', time:'1:04:15', year:'2025' },
+  ],
+  9: [
+    { rank:1, name:'中村優斗', school:'Aoyama Gakuin', time:'1:07:15', year:'2022' },
+    { rank:2, name:'若林宏樹', school:'Komazawa', time:'1:07:20', year:'2024' },
+    { rank:3, name:'唐澤拓海', school:'Aoyama Gakuin', time:'1:07:28', year:'2026' },
+    { rank:4, name:'平松享佑', school:'Juntendo', time:'1:07:35', year:'2025' },
+    { rank:5, name:'田村航大', school:'Tokai', time:'1:07:42', year:'2026' },
+  ],
+  10: [
+    { rank:1, name:'佐藤圭太', school:'Komazawa', time:'1:07:31', year:'2026' },
+    { rank:2, name:'吉田幸志', school:'Aoyama Gakuin', time:'1:07:38', year:'2026' },
+    { rank:3, name:'大西宏樹', school:'Komazawa', time:'1:07:45', year:'2025' },
+    { rank:4, name:'山本天風', school:'Tokai', time:'1:07:52', year:'2024' },
+    { rank:5, name:'小原享', school:'Waseda', time:'1:08:01', year:'2025' },
+  ],
+};
+
+const HAKONE_CHAMPIONS = [
+  { year: 2026, school: '青山学院大学', highlight: true },
+  { year: 2025, school: '青山学院大学', highlight: true },
+  { year: 2024, school: '青山学院大学', highlight: true },
+  { year: 2023, school: '駒澤大学' },
+  { year: 2022, school: '青山学院大学', highlight: true },
+  { year: 2021, school: '駒澤大学' },
+  { year: 2020, school: '青山学院大学', highlight: true },
+  { year: 2019, school: '東海大学' },
+  { year: 2018, school: '青山学院大学', highlight: true },
+  { year: 2017, school: '青山学院大学', highlight: true },
+  { year: 2016, school: '青山学院大学', highlight: true },
+  { year: 2015, school: '青山学院大学', highlight: true },
+];
+
+const HAKONE_ALLTIME = [
+  { rank:1, school:'中央大学', count:14 },
+  { rank:2, school:'早稲田大学', count:13 },
+  { rank:3, school:'日本大学', count:12 },
+  { rank:4, school:'順天堂大学', count:11 },
+  { rank:5, school:'日体大', count:10 },
+  { rank:6, school:'青山学院大学', count:9 },
+  { rank:7, school:'駒澤大学', count:8 },
+];
+
+
+// ===================== RENDER FUNCTIONS =====================
+
+function flag(c) {
+  const url = FLAG_URLS[c];
+  if (url) return `<img src="${url}" alt="${FLAGS[c]||c}" style="width:20px;height:15px;vertical-align:middle;border-radius:2px;margin-right:4px;border:1px solid #e5e7eb;" onerror="this.style.display='none'">`;
+  return `<span style="display:inline-block;padding:1px 4px;font-size:0.7rem;background:#e5e7eb;border-radius:3px;margin-right:4px;vertical-align:middle;">${c}</span>`;
+}
+
+function renderHeroCards(containerId, records) {
+  const el = document.getElementById(containerId);
+  el.innerHTML = records.map(r => `
+    <div class="hero-card ${r.type === 'gold' ? 'gold-card' : 'blue-card'}">
+      <span class="badge ${r.type === 'gold' ? 'badge-gold' : 'badge-blue'}">${r.type === 'gold' ? 'WR' : 'WR'}</span>
+      <div class="hero-time">${r.time}</div>
+      <div class="hero-athlete"><span class="hero-flag">${flag(r.country)}</span> ${r.athlete}</div>
+      <div class="hero-detail">${r.event} | ${r.race} ${r.date}</div>
+    </div>
+  `).join('');
+}
+
+function renderTimeline(containerId, items) {
+  const el = document.getElementById(containerId);
+  el.innerHTML = items.map(item => `
+    <div class="timeline-item ${item.highlight ? 'highlight' : ''}">
+      <div class="timeline-year">${item.year}</div>
+      <div class="timeline-text">${item.text}</div>
+      ${item.detail ? `<div class="timeline-detail">${item.detail}</div>` : ''}
+    </div>
+  `).join('');
+}
+
+function renderRankTable(tableId, data, columns) {
+  const table = document.getElementById(tableId);
+  const sortCol = columns[0].key;
+  let sortDir = 1;
+  let currentData = [...data];
+
+  function buildTable(dataToRender) {
+    const thead = '<thead><tr>' + columns.map(col =>
+      `<th data-key="${col.key}" class="${col.key === sortCol ? 'sorted' : ''}">${col.label}<span class="sort-icon">${col.key === sortCol ? (sortDir === 1 ? '▲' : '▼') : '⇅'}</span></th>`
+    ).join('') + '</tr></thead>';
+
+    const tbody = '<tbody>' + dataToRender.map(row => {
+      return '<tr>' + columns.map(col => {
+        let val = row[col.key] || '';
+        let cls = '';
+        if (col.key === 'rank') {
+          cls = row.rank === 1 ? 'rank-1' : row.rank === 2 ? 'rank-2' : row.rank === 3 ? 'rank-3' : '';
+        }
+        if (col.key === 'time') cls = 'time-cell';
+        if (col.key === 'country') {
+          return `<td class="flag-cell">${flag(val)} ${val}</td>`;
+        }
+        return `<td class="${cls}">${val}</td>`;
+      }).join('') + '</tr>';
+    }).join('') + '</tbody>';
+
+    table.innerHTML = thead + tbody;
+
+    table.querySelectorAll('th').forEach(th => {
+      th.addEventListener('click', () => {
+        const key = th.dataset.key;
+        if (key === sortCol) {
+          sortDir *= -1;
+        } else {
+          sortCol = key;
+          sortDir = 1;
+        }
+        currentData.sort((a, b) => {
+          let va = a[key], vb = b[key];
+          if (typeof va === 'number') return (va - vb) * sortDir;
+          return String(va).localeCompare(String(vb)) * sortDir;
+        });
+        buildTable(currentData);
+      });
+    });
+  }
+
+  buildTable(currentData);
+  return { rebuild: (filtered) => { currentData = filtered || [...data]; buildTable(currentData); } };
+}
+
+function filterTable(tableId, query) {
+  const table = document.getElementById(tableId);
+  const rows = table.querySelectorAll('tbody tr');
+  const q = query.toLowerCase();
+  rows.forEach(row => {
+    const text = row.textContent.toLowerCase();
+    row.style.display = text.includes(q) ? '' : 'none';
+  });
+}
+
+function renderPieChart(containerId, data, colors) {
+  const total = data.reduce((s, d) => s + d.value, 0);
+  let gradientParts = [];
+  let cumPct = 0;
+
+  data.forEach((d, i) => {
+    const pct = (d.value / total) * 100;
+    gradientParts.push(`${colors[i % colors.length]} ${cumPct}% ${cumPct + pct}%`);
+    cumPct += pct;
+  });
+
+  const pieStyle = `background: conic-gradient(${gradientParts.join(', ')});`;
+
+  const legend = data.map((d, i) => `
+    <div class="legend-item">
+      <div class="legend-color" style="background:${colors[i % colors.length]}"></div>
+      <span class="legend-label">${d.label}</span>
+      <span class="legend-value">${d.value}</span>
+    </div>
+  `).join('');
+
+  document.getElementById(containerId).innerHTML = `
+    <div class="pie-chart" style="${pieStyle}"></div>
+    <div class="pie-legend">${legend}</div>
+  `;
+}
+
+function getCountryDistribution(data) {
+  const map = {};
+  data.forEach(d => {
+    map[d.country] = (map[d.country] || 0) + 1;
+  });
+  return Object.entries(map)
+    .map(([country, count]) => ({ label: `${flag(country)} ${country}`, value: count }))
+    .sort((a, b) => b.value - a.value);
+}
+
+const PIE_COLORS = ['#2563eb', '#d4a017', '#059669', '#dc2626', '#7c3aed', '#0891b2', '#ea580c', '#4f46e5', '#be185d', '#65a30d'];
+
+function renderRaceSection(selectorId, contentId, races, defaultRace) {
+  const selEl = document.getElementById(selectorId);
+  const keys = Object.keys(races);
+
+  selEl.innerHTML = keys.map(k =>
+    `<button class="race-btn ${k === defaultRace ? 'active' : ''}" data-race="${k}" onclick="selectRace('${selectorId}','${contentId}','${k}')">${races[k].icon} ${races[k].name}</button>`
+  ).join('');
+
+  renderRaceContent(contentId, races[defaultRace]);
+}
+
+function selectRace(selectorId, contentId, raceKey) {
+  document.querySelectorAll(`#${selectorId} .race-btn`).forEach(b => b.classList.remove('active'));
+  document.querySelector(`#${selectorId} .race-btn[data-race="${raceKey}"]`).classList.add('active');
+
+  const races = selectorId === 'majorRaceSelector' ? SIX_MAJORS : selectorId === 'otherRaceSelector' ? OTHER_RACES : CHINA_RACES;
+  renderRaceContent(contentId, races[raceKey]);
+}
+
+function renderRaceContent(contentId, race) {
+  const el = document.getElementById(contentId);
+
+  const hasTop = race.menTop && race.womenTop;
+
+  el.innerHTML = `
+    <div class="card mb-24">
+      <div class="flex-between mb-16">
+        <div>
+          <div style="font-size:1.15rem;font-weight:700;">${race.icon} ${race.name} ${race.nameEn || ''}</div>
+          <div style="font-size:0.82rem;color:var(--text-muted);margin-top:2px;">${race.desc}</div>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="card" style="border-left:3px solid var(--accent-blue);">
+          <div class="card-title">男子赛道纪录</div>
+          <div class="hero-time" style="font-size:1.6rem;">${race.menCR.time}</div>
+          <div class="hero-athlete" style="font-size:0.9rem;">${flag(race.menCR.country)} ${race.menCR.athlete}</div>
+          <div class="hero-detail">${race.menCR.year}</div>
+        </div>
+        <div class="card" style="border-left:3px solid var(--gold);">
+          <div class="card-title">女子赛道纪录</div>
+          <div class="hero-time" style="font-size:1.6rem;">${race.womenCR.time}</div>
+          <div class="hero-athlete" style="font-size:0.9rem;">${flag(race.womenCR.country)} ${race.womenCR.athlete}</div>
+          <div class="hero-detail">${race.womenCR.year}</div>
+        </div>
+      </div>
+    </div>
+    ${hasTop ? `
+    <div class="tabs" id="${contentId}Tabs">
+      <button class="tab-btn active" data-tab="${contentId}-m" onclick="switchTab('${contentId}Tabs','${contentId}-m')">男子 Top 5</button>
+      <button class="tab-btn" data-tab="${contentId}-w" onclick="switchTab('${contentId}Tabs','${contentId}-w')">女子 Top 5</button>
+    </div>
+    <div class="tab-content active" id="${contentId}-m">
+      <div class="table-container">
+        <table class="data-table" id="${contentId}MenTable"></table>
+      </div>
+    </div>
+    <div class="tab-content" id="${contentId}-w">
+      <div class="table-container">
+        <table class="data-table" id="${contentId}WomenTable"></table>
+      </div>
+    </div>
+    ` : ''}
+  `;
+
+  if (hasTop) {
+    renderRankTable(`${contentId}MenTable`, race.menTop, [
+      { key: 'rank', label: '#' },
+      { key: 'name', label: '运动员' },
+      { key: 'country', label: '国家' },
+      { key: 'time', label: '成绩' },
+      { key: 'year', label: '年份' },
+    ]);
+    renderRankTable(`${contentId}WomenTable`, race.womenTop, [
+      { key: 'rank', label: '#' },
+      { key: 'name', label: '运动员' },
+      { key: 'country', label: '国家' },
+      { key: 'time', label: '成绩' },
+      { key: 'year', label: '年份' },
+    ]);
+  }
+}
+
+function renderPerfBars(containerId, data) {
+  const el = document.getElementById(containerId);
+  const maxTime = data[0].time;
+  el.innerHTML = data.map((d, i) => {
+    const pct = Math.max(20, 100 - ((timeToSeconds(d.time) - timeToSeconds(maxTime)) / (timeToSeconds(data[data.length-1].time) - timeToSeconds(maxTime))) * 80);
+    const barClass = i === 0 ? 'bar-gold' : i < 3 ? 'bar-blue' : 'bar-green';
+    return `
+      <div class="perf-bar-item">
+        <div class="perf-bar-label">${flag(d.country)} ${d.name}</div>
+        <div class="perf-bar-track">
+          <div class="perf-bar-fill ${barClass}" style="width:${pct}%">${d.time}</div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function timeToSeconds(time) {
+  const parts = time.split(':').map(Number);
+  if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+  if (parts.length === 2) return parts[0] * 60 + parts[1];
+  return parts[0];
+}
+
+function renderHakoneStageTable() {
+  const table = document.getElementById('hakoneStageTable');
+  const html = `
+    <thead>
+      <tr>
+        <th>区间</th>
+        <th>距离</th>
+        <th>区间纪录保持者</th>
+        <th>纪录</th>
+        <th>年份</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${HAKONE_STAGES.map(s => `
+        <tr>
+          <td><strong>${s.name}</strong></td>
+          <td>${s.dist}</td>
+          <td>${s.holder}</td>
+          <td class="time-cell">${s.time}</td>
+          <td>${s.year}</td>
+        </tr>
+      `).join('')}
+    </tbody>
+  `;
+  table.innerHTML = html;
+}
+
+function renderHakoneStageDetails() {
+  const el = document.getElementById('hakoneStageDetails');
+  el.innerHTML = HAKONE_STAGES.map(s => `
+    <div class="expandable-header" onclick="toggleExpand(this)">
+      <span>${s.name} (${s.dist}) — 纪录: ${s.time} ${s.holder}</span>
+      <span class="expandable-icon">▼</span>
+    </div>
+    <div class="expandable-body">
+      <div class="table-container" style="margin-bottom:16px;">
+        <table class="data-table">
+          <thead><tr><th>#</th><th>选手</th><th>学校</th><th>成绩</th><th>年份</th></tr></thead>
+          <tbody>
+            ${(HAKONE_STAGE_TOP10[s.stage] || []).map(r => `
+              <tr>
+                <td class="${r.rank===1?'rank-1':r.rank===2?'rank-2':r.rank===3?'rank-3':''}">${r.rank}</td>
+                <td>${r.name}</td>
+                <td>${r.school}</td>
+                <td class="time-cell">${r.time}</td>
+                <td>${r.year}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderHakoneChampions() {
+  const el = document.getElementById('hakoneChampions');
+  el.innerHTML = HAKONE_CHAMPIONS.map(c => `
+    <div class="champ-cell ${c.highlight ? 'highlight' : ''}">
+      <div class="champ-year">${c.year}</div>
+      <div class="champ-school">${c.school}</div>
+    </div>
+  `).join('');
+}
+
+function renderHakoneAllTime() {
+  const table = document.getElementById('hakoneAllTime');
+  const html = `
+    <thead><tr><th>#</th><th>大学</th><th>冠军次数</th></tr></thead>
+    <tbody>
+      ${HAKONE_ALLTIME.map(r => `
+        <tr>
+          <td class="${r.rank<=3?'rank-'+r.rank:''}">${r.rank}</td>
+          <td>${r.school}</td>
+          <td class="time-cell">${r.count}</td>
+        </tr>
+      `).join('')}
+    </tbody>
+  `;
+  table.innerHTML = html;
+}
+
+
+// ===================== NAVIGATION =====================
+
+function switchSection(sectionId) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  const target = document.getElementById(sectionId);
+  if (target) target.classList.add('active');
+  const navItem = document.querySelector(`.nav-item[data-section="${sectionId}"]`);
+  if (navItem) navItem.classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+
+  // Close mobile sidebar
+  const sidebar = document.getElementById('sidebar');
+  if (sidebar) sidebar.classList.remove('open');
+  const overlay = document.getElementById('sidebarOverlay');
+  if (overlay) overlay.classList.remove('active');
+}
+
+// Use event delegation for navigation
+document.addEventListener('DOMContentLoaded', function() {
+  document.querySelector('.sidebar-nav').addEventListener('click', function(e) {
+    const navItem = e.target.closest('.nav-item');
+    if (navItem) {
+      e.preventDefault();
+      e.stopPropagation();
+      const sectionId = navItem.getAttribute('data-section');
+      if (sectionId) switchSection(sectionId);
+    }
+  });
+});
+
+function switchTab(tabGroupId, tabId) {
+  const group = document.getElementById(tabGroupId);
+  group.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  group.querySelector(`.tab-btn[data-tab="${tabId}"]`).classList.add('active');
+
+  // Find sibling tab contents
+  const parent = group.parentElement;
+  parent.querySelectorAll(':scope > .tab-content').forEach(tc => tc.classList.remove('active'));
+  document.getElementById(tabId).classList.add('active');
+}
+
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('sidebarOverlay').classList.toggle('active');
+}
+
+function toggleExpand(header) {
+  header.classList.toggle('open');
+  const body = header.nextElementSibling;
+  body.classList.toggle('open');
+}
+
+
+// ===================== INIT =====================
+
+function init() {
+  // World Records
+  renderHeroCards('wrCards', WORLD_RECORDS);
+  renderTimeline('wrMenTimeline', WR_MEN_TIMELINE);
+  renderTimeline('wrWomenTimeline', WR_WOMEN_TIMELINE);
+
+  // World Rankings
+  renderRankTable('tableRankMM', WORLD_TOP20_MEN_MARATHON, [
+    { key: 'rank', label: '#' },
+    { key: 'name', label: '运动员' },
+    { key: 'country', label: '国家' },
+    { key: 'time', label: '成绩' },
+    { key: 'race', label: '赛事' },
+    { key: 'year', label: '年份' },
+  ]);
+  renderRankTable('tableRankMW', WORLD_TOP20_WOMEN_MARATHON, [
+    { key: 'rank', label: '#' },
+    { key: 'name', label: '运动员' },
+    { key: 'country', label: '国家' },
+    { key: 'time', label: '成绩' },
+    { key: 'race', label: '赛事' },
+    { key: 'year', label: '年份' },
+  ]);
+  renderRankTable('tableRankHM', WORLD_TOP10_MEN_HALF, [
+    { key: 'rank', label: '#' },
+    { key: 'name', label: '运动员' },
+    { key: 'country', label: '国家' },
+    { key: 'time', label: '成绩' },
+    { key: 'race', label: '赛事' },
+    { key: 'year', label: '年份' },
+  ]);
+  renderRankTable('tableRankHW', WORLD_TOP10_WOMEN_HALF, [
+    { key: 'rank', label: '#' },
+    { key: 'name', label: '运动员' },
+    { key: 'country', label: '国家' },
+    { key: 'time', label: '成绩' },
+    { key: 'race', label: '赛事' },
+    { key: 'year', label: '年份' },
+  ]);
+
+  // Pie charts
+  renderPieChart('pieRankMM', getCountryDistribution(WORLD_TOP20_MEN_MARATHON), PIE_COLORS);
+  renderPieChart('pieRankMW', getCountryDistribution(WORLD_TOP20_WOMEN_MARATHON), PIE_COLORS);
+
+  // Six Majors
+  renderRaceSection('majorRaceSelector', 'majorRaceContent', SIX_MAJORS, 'berlin');
+
+  // Other Races
+  renderRaceSection('otherRaceSelector', 'otherRaceContent', OTHER_RACES, 'valencia');
+
+  // Asia
+  renderHeroCards('asiaRecords', ASIA_RECORDS);
+  renderRankTable('tableAsiaM', ASIA_TOP10_MEN, [
+    { key: 'rank', label: '#' },
+    { key: 'name', label: '运动员' },
+    { key: 'country', label: '国家' },
+    { key: 'time', label: '成绩' },
+    { key: 'race', label: '赛事' },
+    { key: 'year', label: '年份' },
+  ]);
+  renderRankTable('tableAsiaW', ASIA_TOP10_WOMEN, [
+    { key: 'rank', label: '#' },
+    { key: 'name', label: '运动员' },
+    { key: 'country', label: '国家' },
+    { key: 'time', label: '成绩' },
+    { key: 'race', label: '赛事' },
+    { key: 'year', label: '年份' },
+  ]);
+  renderPerfBars('asiaCountryBars', ASIA_TOP10_MEN);
+
+  // China
+  renderHeroCards('chinaRecords', CHINA_RECORDS);
+  renderRankTable('tableChinaM', CHINA_TOP10_MEN, [
+    { key: 'rank', label: '#' },
+    { key: 'name', label: '运动员' },
+    { key: 'time', label: '成绩' },
+    { key: 'race', label: '赛事' },
+    { key: 'year', label: '年份' },
+  ]);
+  renderRankTable('tableChinaW', CHINA_TOP10_WOMEN, [
+    { key: 'rank', label: '#' },
+    { key: 'name', label: '运动员' },
+    { key: 'time', label: '成绩' },
+    { key: 'race', label: '赛事' },
+    { key: 'year', label: '年份' },
+  ]);
+  renderRaceSection('chinaRaceSelector', 'chinaRaceContent', CHINA_RACES, 'beijing');
+  renderTimeline('chinaTimeline', CHINA_TIMELINE);
+
+  // Hakone
+  renderHeroCards('hakoneRecords', HAKONE_RECORDS);
+  renderHakoneStageTable();
+  renderHakoneStageDetails();
+  renderHakoneChampions();
+  renderHakoneAllTime();
+
+  // News - connect to backend SSE
+  connectNewsSSE();
+}
+
+// ===================== NEWS MODULE =====================
+const API_BASE = window.location.origin;  // Auto-detect API base URL
+let newsCache = [];
+let newsSSE = null;
+let currentNewsLang = 'all';
+let newsKnownIds = new Set();
+
+function setNewsStatus(state, text) {
+  const dot = document.getElementById('newsStatusDot');
+  const txt = document.getElementById('newsStatusText');
+  if (dot) { dot.className = 'news-status-dot ' + state; }
+  if (txt) { txt.textContent = text; }
+}
+
+function showNewsState(state) {
+  document.getElementById('newsLoading').style.display = state === 'loading' ? 'block' : 'none';
+  document.getElementById('newsGrid').style.display = state === 'grid' ? 'grid' : 'none';
+  document.getElementById('newsEmpty').style.display = state === 'empty' ? 'block' : 'none';
+  document.getElementById('newsError').style.display = state === 'error' ? 'block' : 'none';
+}
+
+function formatNewsTime(dateStr) {
+  if (!dateStr) return '';
+  try {
+    const d = new Date(dateStr);
+    const now = new Date();
+    const diffMs = now - d;
+    const diffMin = Math.floor(diffMs / 60000);
+    const diffHour = Math.floor(diffMs / 3600000);
+    const diffDay = Math.floor(diffMs / 86400000);
+    if (diffMin < 1) return '刚刚';
+    if (diffMin < 60) return diffMin + '分钟前';
+    if (diffHour < 24) return diffHour + '小时前';
+    if (diffDay < 7) return diffDay + '天前';
+    return d.toLocaleDateString('zh-CN', { month: 'short', day: 'numeric' });
+  } catch (e) { return dateStr; }
+}
+
+function isNewArticle(article) {
+  return !newsKnownIds.has(article.id);
+}
+
+function renderNews(articles, append) {
+  if (!append) newsKnownIds.clear();
+  const filtered = currentNewsLang === 'all'
+    ? articles
+    : articles.filter(a => a.language === currentNewsLang);
+
+  if (filtered.length === 0) {
+    showNewsState('empty');
+    return;
+  }
+
+  showNewsState('grid');
+  const grid = document.getElementById('newsGrid');
+
+  if (append) {
+    // Only render new articles at the top
+    const newArticles = filtered.filter(a => isNewArticle(a));
+    if (newArticles.length === 0) return;
+    const html = newArticles.map(a => createNewsCard(a, true)).join('');
+    grid.insertAdjacentHTML('afterbegin', html);
+  } else {
+    grid.innerHTML = filtered.map(a => createNewsCard(a, false)).join('');
+  }
+
+  filtered.forEach(a => newsKnownIds.add(a.id));
+  const updateTime = document.getElementById('newsLastUpdate');
+  if (updateTime) updateTime.textContent = '更新于 ' + new Date().toLocaleTimeString('zh-CN');
+}
+
+function createNewsCard(article, isNew) {
+  const langClass = article.language === 'zh' ? 'zh' : 'en';
+  const langLabel = article.language === 'zh' ? '中文' : 'EN';
+  const sourceName = article.source || '未知来源';
+  const newBadge = isNew ? '<span class="news-card-new">NEW</span>' : '';
+  const summary = article.summary || '';
+  const timeStr = formatNewsTime(article.publishedAt);
+
+  return `
+    <div class="news-card">
+      <div class="news-card-header">
+        <span class="news-card-source ${langClass}">${sourceName}</span>
+        ${newBadge}
+      </div>
+      <div class="news-card-title">
+        <a href="${article.link}" target="_blank" rel="noopener noreferrer">${article.title}</a>
+      </div>
+      ${summary ? `<div class="news-card-summary">${summary}</div>` : ''}
+      <div class="news-card-footer">
+        <span>${timeStr}</span>
+        <span>${langLabel}</span>
+      </div>
+    </div>
+  `;
+}
+
+function filterNewsByLang(lang) {
+  currentNewsLang = lang;
+  document.querySelectorAll('.news-lang-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.getAttribute('data-lang') === lang);
+  });
+  renderNews(newsCache, false);
+}
+
+async function fetchNews() {
+  try {
+    const res = await fetch(API_BASE + '/api/news');
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    newsCache = data.data || data.articles || data || [];
+    setNewsStatus('connected', `已连接 · ${newsCache.length} 条新闻`);
+    renderNews(newsCache, false);
+    return true;
+  } catch (e) {
+    console.error('Failed to fetch news:', e);
+    setNewsStatus('error', '连接失败');
+    showNewsState('error');
+    document.getElementById('newsErrorMsg').textContent = '无法连接到 ' + API_BASE + '/api/news';
+    return false;
+  }
+}
+
+async function refreshNews() {
+  setNewsStatus('connecting', '正在刷新...');
+  await fetchNews();
+}
+
+function connectNewsSSE() {
+  // Close existing connection
+  if (newsSSE) { newsSSE.close(); newsSSE = null; }
+
+  setNewsStatus('connecting', '正在连接实时新闻...');
+  showNewsState('loading');
+
+  try {
+    newsSSE = new EventSource(API_BASE + '/api/news/stream');
+
+    newsSSE.onopen = () => {
+      setNewsStatus('connected', '已连接 · 实时更新中');
+      console.log('[News SSE] Connected');
+    };
+
+    newsSSE.addEventListener('news_update', (e) => {
+      try {
+        const data = JSON.parse(e.data);
+        if (data.articles && data.articles.length > 0) {
+          newsCache = data.articles;
+          renderNews(newsCache, true);
+          setNewsStatus('connected', `已连接 · ${newsCache.length} 条新闻`);
+        }
+      } catch (err) { console.error('[News SSE] Parse error:', err); }
+    });
+
+    newsSSE.addEventListener('initial_load', (e) => {
+      try {
+        const data = JSON.parse(e.data);
+        if (data.articles) {
+          newsCache = data.articles;
+          renderNews(newsCache, false);
+          setNewsStatus('connected', `已连接 · ${newsCache.length} 条新闻`);
+        }
+      } catch (err) { console.error('[News SSE] Parse error:', err); }
+    });
+
+    newsSSE.onerror = () => {
+      console.log('[News SSE] Connection error, falling back to polling');
+      setNewsStatus('error', 'SSE连接失败，使用轮询模式');
+      newsSSE.close();
+      newsSSE = null;
+      // Fallback to polling
+      fetchNews().then(ok => {
+        if (ok) {
+          setNewsStatus('connected', `已连接（轮询）· ${newsCache.length} 条新闻`);
+          setInterval(fetchNews, 5 * 60 * 1000); // Poll every 5 min
+        }
+      });
+    };
+  } catch (e) {
+    console.error('[News SSE] Failed to create EventSource:', e);
+    fetchNews();
+  }
+}
+
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
